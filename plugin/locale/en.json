@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Learning",
+    "description": "Adds a 学习 entry to the left sidebar: one profile per teacher (name, course, teaching instructions, workspace folder and 1–4 read-only library roots), chapter/unit progress with per-unit session ids, the four-level mastery table, weak points and notes. 学习档案 lives in <workspace>/学习档案 (progress.json, note Markdown, exported handoff cards); the library is indexed, never copied. 开始/继续 opens an in-page 课堂 view over that unit's own session: plain user/assistant text only, a 720px reading column, Enter to send, Shift+Enter for a new line, and 停止 to cancel."
+  }
+}

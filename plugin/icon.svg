@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="学习板块">
+  <path d="M18 10.4C15.1 8.6 11.6 8 7.6 8.8v17.4c4-0.8 7.5-0.2 10.4 1.6V10.4Z" fill="#e6edf0" stroke="#4f7485" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M18 10.4c2.9-1.8 6.4-2.4 10.4-1.6v17.4c-4-0.8-7.5-0.2-10.4 1.6V10.4Z" fill="#f3f7f8" stroke="#4f7485" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M18 10.4v17.4" stroke="#4f7485" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M10 13.4c2 0 3.8 0.3 5.4 0.9M10 17.2c2 0 3.8 0.3 5.4 0.9M10 21c2 0 3.8 0.3 5.4 0.9" stroke="#7d99a6" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M22.6 10.1v7.2l2.3-1.8 2.3 1.8v-6.4" fill="#c98a63" stroke="#a86f4c" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

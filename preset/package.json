@@ -1,0 +1,25 @@
+{
+  "name": "dsh-learning-mode",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "学习模式 agent 预设：把 persona.md 注入系统提示，并用课程补充设定按工作区追加。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./persona": "./persona/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "persona/index.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}
