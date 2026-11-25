@@ -286,6 +286,11 @@ window.__ModuleLoader__.load({
       noticeUpdatesFailed: '同步老师更新失败：{message}',
       weakEmpty: '还没有记录薄弱点或错题。',
       noteAdd: '添加笔记',
+      notesRefresh: '刷新笔记',
+      noteModeEdit: '编辑',
+      noteModePreview: '预览',
+      notePreviewEmpty: '还没有内容',
+      noticeNotesFailed: '刷新笔记失败：{message}',
       noteEmpty: '还没有笔记，交接卡与单元笔记都会显示在这里。',
       noteLoading: '正在读取笔记…',
       noteExternal: '未关联单元',
@@ -491,6 +496,11 @@ window.__ModuleLoader__.load({
       noticeUpdatesFailed: 'Could not sync teacher updates: {message}',
       weakEmpty: 'No weak points or mistakes recorded.',
       noteAdd: 'Add note',
+      notesRefresh: 'Refresh notes',
+      noteModeEdit: 'Edit',
+      noteModePreview: 'Preview',
+      notePreviewEmpty: 'Nothing here yet',
+      noticeNotesFailed: 'Could not refresh notes: {message}',
       noteEmpty: 'No notes yet; handoff cards and unit notes appear here.',
       noteLoading: 'Reading the note…',
       noteExternal: 'No unit',
@@ -1310,6 +1320,17 @@ window.__ModuleLoader__.load({
         }
       }
 
+      /** Force a fresh GET /notes for this teacher; the directory list is not cached. */
+      async function refreshNotes(teacherId) {
+        const teacher = teacherOf(teacherId)
+        if (teacher === null) return
+        await loadNotes(teacherId)
+        const entry = state.notes[teacherId]
+        if (entry !== undefined && entry.status === 'error') {
+          report('noticeNotesFailed', { message: entry.error === undefined ? '' : entry.error })
+        }
+      }
+
       async function loadLibrary(teacherId, onlyRootId) {
         const teacher = teacherOf(teacherId)
         if (teacher === null) return
@@ -1831,7 +1852,8 @@ window.__ModuleLoader__.load({
       }
 
       /** Release the classroom's retained Session and leave its view. */
-      function closeClassroom() {
+      function closeClassroom(refresh) {
+        const previous = state.classroom
         const runtime = classroomRuntime
         classroomRuntime = null
         if (runtime !== null) {
@@ -1849,10 +1871,15 @@ window.__ModuleLoader__.load({
           }
         }
         if (state.classroom !== null) patch({ classroom: null })
+        if (refresh !== false && previous !== null) {
+          const teacherId = previous.teacherId
+          void refreshNotes(teacherId)
+          void loadUpdates(teacherId, true)
+        }
       }
 
       function dispose() {
-        closeClassroom()
+        closeClassroom(false)
       }
 
       /** Join the text blocks of one model-visible message; tools, reasoning and accounting are dropped. */
@@ -1996,7 +2023,7 @@ window.__ModuleLoader__.load({
           report('noticeWorkspaceUnset')
           return
         }
-        closeClassroom()
+        closeClassroom(false)
         const classroomMode = mode === 'review' ? 'review' : 'main'
         const openingPrompt = buildPrompt(teacher, archive, found.chapter, found.unit, classroomMode)
         patch({
@@ -2280,6 +2307,7 @@ window.__ModuleLoader__.load({
           syncUpdates,
           saveNote,
           deleteNote,
+          refreshNotes,
           readNote,
           readPersona,
           writePersona,
@@ -2344,6 +2372,7 @@ window.__ModuleLoader__.load({
         className: 'dsh-lb-iconbtn',
         title: props.title,
         'aria-label': props.title,
+        disabled: props.disabled === true,
         onClick: props.onClick,
       }, h(Glyph, { name: props.glyph }))
     }
@@ -2478,7 +2507,7 @@ window.__ModuleLoader__.load({
           if (event.target === event.currentTarget) onClose()
         },
       }, h('div', {
-        className: 'dsh-lb-dialog',
+        className: 'dsh-lb-dialog' + (props.className === undefined ? '' : ' ' + props.className),
         role: 'dialog',
         'aria-modal': 'true',
         'aria-label': props.title,
@@ -3076,6 +3105,7 @@ window.__ModuleLoader__.load({
       const { t, initial, unitOptions, onSave, onDelete, onClose, load } = props
       const [title, setTitle] = useState(initial === null ? '' : initial.title)
       const [body, setBody] = useState('')
+      const [mode, setMode] = useState('edit')
       const [unitId, setUnitId] = useState(initial === null || initial.unitId === null ? '' : initial.unitId)
       const [loading, setLoading] = useState(initial !== null)
       const [failed, setFailed] = useState(null)
@@ -3102,6 +3132,7 @@ window.__ModuleLoader__.load({
       const valid = !loading && (title.trim() !== '' || body.trim() !== '')
       return h(Dialog, {
         t,
+        className: 'dsh-lb-dialog--note',
         title: initial === null ? t('noteAdd') : t('blockNotes'),
         onClose,
         saveDisabled: !valid,
@@ -3134,14 +3165,33 @@ window.__ModuleLoader__.load({
         },
         h('option', { value: '' }, t('noteExternal')),
         unitOptions.map((option) => h('option', { key: option.id, value: option.id }, option.label)))),
-      h(Field, { label: t('formNoteBody') },
-        h('textarea', {
-          className: 'dsh-lb-textarea dsh-lb-textarea--tall',
-          value: body,
-          rows: 10,
-          disabled: loading,
-          onChange: (event) => setBody(event.target.value),
-        })))
+      h('div', { className: 'dsh-lb-field' },
+        h('span', { className: 'dsh-lb-field-label' }, t('formNoteBody')),
+        h('div', { className: 'dsh-lb-note-mode', role: 'group', 'aria-label': t('formNoteBody') },
+          h('button', {
+            type: 'button',
+            className: 'dsh-lb-note-mode-btn' + (mode === 'edit' ? ' is-active' : ''),
+            'aria-pressed': mode === 'edit' ? 'true' : 'false',
+            onClick: () => setMode('edit'),
+          }, t('noteModeEdit')),
+          h('button', {
+            type: 'button',
+            className: 'dsh-lb-note-mode-btn' + (mode === 'preview' ? ' is-active' : ''),
+            'aria-pressed': mode === 'preview' ? 'true' : 'false',
+            onClick: () => setMode('preview'),
+          }, t('noteModePreview'))),
+        mode === 'edit'
+          ? h('textarea', {
+            className: 'dsh-lb-textarea dsh-lb-textarea--tall',
+            value: body,
+            rows: 10,
+            disabled: loading,
+            onChange: (event) => setBody(event.target.value),
+          })
+          : h('div', { className: 'dsh-lb-note-preview' },
+            body.trim() === ''
+              ? h('p', { className: 'dsh-lb-empty-hint' }, t('notePreviewEmpty'))
+              : h(MarkdownView, { text: body, headingPrefix: 'note-preview', t }))))
     }
 
     function WeakDialog(props) {
@@ -3455,11 +3505,19 @@ window.__ModuleLoader__.load({
           title: entry === undefined ? file.file.replace(/\.md$/i, '') : entry.title,
           unitId: entry === undefined ? null : entry.unitId,
           modifiedAt: file.modifiedAt,
+          when: formatRelative(file.modifiedAt, t),
         }
       })
       return h(Card, {
         title: t('blockNotes'),
-        extra: h(Button, { size: 'sm', glyph: 'plus', onClick: () => actions.openNoteDialog(null) }, t('noteAdd')),
+        extra: h('div', { className: 'dsh-lb-card-actions' },
+          h(IconButton, {
+            glyph: 'refresh',
+            title: t('notesRefresh'),
+            disabled: state.status === 'loading',
+            onClick: () => actions.refreshNotes(teacher.id),
+          }),
+          h(Button, { size: 'sm', glyph: 'plus', onClick: () => actions.openNoteDialog(null) }, t('noteAdd'))),
       },
       state.status === 'loading'
         ? h('p', { className: 'dsh-lb-empty-hint' }, t('noteLoading'))
@@ -3474,7 +3532,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsh-lb-item-main' }, row.title),
             h('span', { className: 'dsh-lb-tags' },
               h('span', { className: 'dsh-lb-muted' }, unitLabel(row.unitId)),
-              h('span', { className: 'dsh-lb-muted' }, formatRelative(row.modifiedAt, t) || ''))),
+              row.when === null ? null : h('span', { className: 'dsh-lb-muted' }, row.when))),
             h(IconButton, {
               glyph: 'trash',
               title: t('itemDelete'),
@@ -4803,6 +4861,7 @@ window.__ModuleLoader__.load({
               actions: {
                 openNoteDialog: (file) => setDialog({ kind: 'note', file }),
                 deleteNote: actions.deleteNote,
+                refreshNotes: actions.refreshNotes,
                 confirmDeleteNote: (file, title) => openConfirm(
                   t('confirmDeleteNoteTitle'),
                   t('confirmDeleteNoteBody', { name: title }),
@@ -4971,6 +5030,8 @@ window.__ModuleLoader__.load({
       '.dsh-lb-btn--danger{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);background:transparent;}',
       '.dsh-lb-iconbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;}',
       '.dsh-lb-iconbtn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);}',
+      '.dsh-lb-iconbtn:disabled{opacity:.45;cursor:default;}',
+      '.dsh-lb-iconbtn:disabled:hover{background:transparent;color:var(--dsw-alias-label-secondary);}',
       '.dsh-lb-row:focus-visible,.dsh-lb-btn:focus-visible,.dsh-lb-iconbtn:focus-visible,.dsh-lb-choice:focus-visible,.dsh-lb-level:focus-visible,.dsh-lb-note:focus-visible,.dsh-lb-root-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px;}',
       '.dsh-lb-card{display:flex;flex-direction:column;gap:10px;min-width:0;box-sizing:border-box;padding:14px 16px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}',
       '.dsh-lb-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:24px;}',
@@ -5034,6 +5095,12 @@ window.__ModuleLoader__.load({
       '.dsh-lb-chevron--open{transform:rotate(90deg);}',
       '.dsh-lb-note{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}',
       '.dsh-lb-note:hover .dsh-lb-item-main{color:var(--dsw-alias-brand-primary);}',
+      '.dsh-lb-note-mode{display:inline-flex;align-items:center;align-self:flex-start;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-2);}',
+      '.dsh-lb-note-mode-btn{min-width:48px;padding:3px 10px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:18px;cursor:pointer;}',
+      '.dsh-lb-note-mode-btn.is-active{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);}',
+      '.dsh-lb-note-mode-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px;}',
+      '.dsh-lb-note-preview{width:100%;max-height:60vh;overflow:auto;box-sizing:border-box;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);}',
+      '.dsh-lb-note-preview .dsh-lb-empty-hint{margin:0;}',
       '.dsh-lb-chapters{display:flex;flex-direction:column;gap:14px;}',
       '.dsh-lb-chapter{display:flex;flex-direction:column;gap:8px;}',
       '.dsh-lb-chapter + .dsh-lb-chapter{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1);}',
@@ -5220,6 +5287,7 @@ window.__ModuleLoader__.load({
       '@media (max-width:1180px){.dsh-cr-outline{display:none;}}',
       '@media (max-width:640px){.dsh-cr-head{gap:10px;}.dsh-cr-back{font-size:12px;}}',
       '/* addendum-collapse */ .dsh-lb-addendum-text--clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;} .dsh-lb-addendum-toggle{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:20px;padding:0 4px;cursor:pointer;} .dsh-lb-addendum-toggle:hover{color:var(--dsw-alias-brand-primary);}',
+      '/* black-dialog */ .dsh-lb-dialog{background:#121316;color:#e9e7e4;border-color:rgba(255,255,255,.10);} .dsh-lb-dialog-head,.dsh-lb-dialog-foot{border-color:rgba(255,255,255,.08);} .dsh-lb-input,.dsh-lb-select,.dsh-lb-textarea{background:#0b0c0e;color:#e9e7e4;border-color:rgba(255,255,255,.13);} .dsh-lb-note-preview{background:#0b0c0e;border:1px solid rgba(255,255,255,.10);border-radius:10px;padding:12px 14px;} .dsh-lb-dialog .dsh-lb-btn{background:#1a1c20;border-color:rgba(255,255,255,.14);color:#e9e7e4;}',
     ].join('')
 
     return {
