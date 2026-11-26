@@ -6,9 +6,13 @@
 
 ## 截图
 
-| 课堂（右侧大纲 + 公式） | 练习卡片 | 章节管理 |
+| 学习页（课程 / 进行中 / 掌握度） | 课堂（右侧大纲 + 检查点） | 练习卡片 |
 |:--|:--|:--|
-| ![classroom](docs/classroom.png) | ![quiz](docs/quiz.png) | ![chapters](docs/chapters.png) |
+| ![page](docs/page.jpg) | ![classroom](docs/classroom.jpg) | ![quiz](docs/quiz.png) |
+
+| 笔记预览（Markdown 渲染） | 侧栏入口 |
+|:--|:--|
+| ![notes](docs/notes.png) | ![sidebar](docs/sidebar.png) |
 
 ## 它解决什么问题
 
