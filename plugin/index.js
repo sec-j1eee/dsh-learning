@@ -1363,6 +1363,45 @@ async function resolveSourceFile(teacher, requested) {
   throw new Error('资料不在课程工作区或资料库根内：' + raw)
 }
 
+async function renderPdfPageImage(ctx, file, page, signal) {
+  const kit = ctx !== undefined && ctx !== null && typeof ctx.get === 'function' ? ctx.get('officeKit') : undefined
+  const attachments = ctx !== undefined && ctx !== null && typeof ctx.get === 'function' ? ctx.get('attachments') : undefined
+  if (kit === undefined || kit === null || typeof kit.renderImages !== 'function'
+    || attachments === undefined || attachments === null || typeof attachments.saveImages !== 'function') {
+    return null
+  }
+  try {
+    const rendered = await kit.renderImages({
+      extension: 'pdf',
+      source: {
+        key: 'learning:' + sourceIdFor(file.path),
+        version: file.version,
+        bytes: file.size,
+        read: async () => ({ bytes: new Uint8Array(await fs.readFile(file.path)), version: file.version }),
+      },
+      pages: [page],
+      dpi: 96,
+      maxImages: 1,
+      maxPixels: 5_000_000,
+      maxDimension: 2400,
+      maxBytes: 16 * 1024 * 1024,
+    }, signal)
+    const image = asArray(rendered && rendered.images)[0]
+    if (image === undefined || image.png === undefined) return null
+    const refs = await attachments.saveImages([{
+      data: image.png,
+      mediaType: 'image/png',
+      name: (file.path.split(/[\\/]/).pop() || 'page') + ' p.' + page,
+    }])
+    const ref = asArray(refs)[0]
+    if (ref === undefined) return null
+    const path = typeof attachments.imageHostPath === 'function' ? asText(attachments.imageHostPath(ref)) : ''
+    return path === '' ? null : { path, ref }
+  } catch (error) {
+    return null
+  }
+}
+
 function pdfParagraphs(text) {
   const raw = String(text).replace(/\r\n?/g, '\n').trim()
   const paragraphs = raw.split(/\n{2,}/).map((item) => item.trim()).filter((item) => item !== '')
@@ -2644,6 +2683,53 @@ async function handleRequest(request, response, ctx) {
     return
   }
 
+  if (route === '/quiz/self-grade' && method === 'POST') {
+    const body = await readBody(request)
+    const workspace = await workspaceDirectory(body.workspace)
+    const requested = asText(body.file).trim()
+    if (!/^quiz-[A-Za-z0-9._-]+\.json$/i.test(requested)) throw new RequestError(400, '测验文件名无效')
+    const index = Number.isInteger(body.index) ? body.index : -1
+    if (index < 0 || typeof body.correct !== 'boolean') throw new RequestError(400, '自评参数无效')
+    const file = join(quizDirectory(workspace), requested)
+    if (!pathWithin(quizDirectory(workspace), file)) throw new RequestError(400, '测验文件越界')
+    let quiz
+    try {
+      quiz = JSON.parse(await fs.readFile(file, 'utf8'))
+    } catch (error) {
+      throw new RequestError(404, '测验文件不存在或无法读取')
+    }
+    const question = asArray(quiz.questions)[index]
+    if (question === null || question === undefined || typeof question !== 'object') {
+      throw new RequestError(400, '题目不存在')
+    }
+    const result = {
+      score: body.correct ? 1 : 0,
+      graded: 1,
+      total: 1,
+      results: [{ index, graded: true, correct: body.correct, reference: asText(question.reference || question.answer).trim() }],
+    }
+    let outcome = { weakAdded: 0, pointsAdded: 0, archiveUpdated: false }
+    try {
+      outcome = await applyQuizOutcome(workspace, quiz, result, body)
+    } catch (error) {
+      console.error('learning-board: quiz self-grade archive write failed', error)
+    }
+    try {
+      const attemptsFile = quizAttemptsFile(workspace)
+      const parsed = JSON.parse(await fs.readFile(attemptsFile, 'utf8'))
+      const runs = asArray(parsed && parsed.runs)
+      const run = runs.slice().reverse().find((item) => item !== null && typeof item === 'object' && item.file === requested)
+      if (run !== undefined) {
+        run.selfGrades = Object.assign({}, run.selfGrades || {}, { [index]: body.correct })
+        await writeJsonFile(attemptsFile, { version: 1, runs })
+      }
+    } catch (error) {
+      // A missing prior attempt should not block the self-grade result.
+    }
+    sendJson(response, 200, { ok: true, index, correct: body.correct, ...outcome })
+    return
+  }
+
   if (route === '/quiz/runs' && method === 'GET') {
     const workspace = await workspaceDirectory(url.searchParams.get('workspace'))
     let runs = []
@@ -3351,7 +3437,7 @@ export function apply(ctx) {
       void debugTool('register-read-attempt')
       const dispose = toolCtx.tools.register({
         name: 'learning_read',
-        description: '读取课程资料的真实原文块：文本/Markdown/Office 按标题、段号、行号切块；PDF 按页提取文本。默认返回最早未讲块；PDF 文本为空时返回 requiresImage，请用 read_image 补页图。只返回选中的资料内容，不读整本。',
+        description: '读取课程资料的真实原文块：文本/Markdown/Office 按标题、段号、行号切块；PDF 按页提取文本。默认返回最早未讲块；PDF 文本为空时自动渲染页图并返回 imagePath，供 read_image 使用；渲染失败才返回 requiresImage。只返回选中的资料内容，不读整本。',
         parameters: {
           type: 'object',
           properties: {
@@ -3431,8 +3517,21 @@ export function apply(ctx) {
                 if (pageBlock === undefined) continue
                 const text = asText(item.text)
                 if (text.trim() === '') {
-                  visualGaps.push('第 ' + item.page + ' 页没有可提取文本，请用 read_image 读取页图')
-                  requiresImage.push(item.page)
+                  const visual = await renderPdfPageImage(ctx, file, item.page, exec.signal)
+                  if (visual === null) {
+                    visualGaps.push('第 ' + item.page + ' 页没有可提取文本，请用 read_image 读取页图')
+                    requiresImage.push(item.page)
+                  } else {
+                    blocks.push({
+                      id: pageBlock.id,
+                      kind: 'visual',
+                      location: pageBlock.location,
+                      page: item.page,
+                      prefix: '[页图]',
+                      text: '[页图，请用 read_image 读取]',
+                      imagePath: visual.path,
+                    })
+                  }
                   continue
                 }
                 blocks.push({

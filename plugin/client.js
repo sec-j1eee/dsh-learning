@@ -620,6 +620,10 @@ window.__ModuleLoader__.load({
       quizReference: '参考答案',
       quizUngradedOne: '这题没有标准答案，需自评',
       quizUngraded: '有 {count} 题需自评',
+      quizSelfMastered: '记为掌握',
+      quizSelfReview: '记为需巩固',
+      quizSelfRecordedMastered: '已自评：掌握',
+      quizSelfRecordedReview: '已自评：需巩固',
       quizBlank: '第 {index} 空',
       quizShortPlaceholder: '写你的答案',
       quizRepairAction: '修复 quiz 卡片',
@@ -1238,6 +1242,10 @@ window.__ModuleLoader__.load({
       quizReference: 'Reference answer',
       quizUngradedOne: 'No standard answer; self-grade',
       quizUngraded: '{count} questions need self-grading',
+      quizSelfMastered: 'Mark as mastered',
+      quizSelfReview: 'Mark for review',
+      quizSelfRecordedMastered: 'Self-graded: mastered',
+      quizSelfRecordedReview: 'Self-graded: needs review',
       quizBlank: 'Blank {index}',
       quizShortPlaceholder: 'Write your answer',
       quizRepairAction: 'Fix quiz card',
@@ -10495,6 +10503,8 @@ window.__ModuleLoader__.load({
       const [renaming, setRenaming] = useState(false)
       const [renameValue, setRenameValue] = useState('')
       const [renameError, setRenameError] = useState('')
+      const [selfGrades, setSelfGrades] = useState({})
+      const [selfBusy, setSelfBusy] = useState(null)
       const loadRuns = async () => {
         try {
           const payload = await apiGet('/quiz/runs', { workspace: teacher.workspace })
@@ -10538,6 +10548,8 @@ window.__ModuleLoader__.load({
           setStatus('idle')
           setRenaming(false)
           setRenameError('')
+          setSelfGrades({})
+          setSelfBusy(null)
         } catch (failure) {
           setStatus('error')
           setError(messageOf(failure))
@@ -10557,6 +10569,27 @@ window.__ModuleLoader__.load({
           await loadList()
         } catch (failure) {
           setRenameError(messageOf(failure))
+        }
+      }
+      const selfGrade = async (index, correct) => {
+        if (selected === null || selfBusy !== null) return
+        setSelfBusy(index)
+        setError('')
+        try {
+          await apiSend('POST', '/quiz/self-grade', {
+            workspace: teacher.workspace,
+            file: selected.file,
+            index,
+            correct,
+            chapterId: chapterId === undefined ? '' : chapterId,
+            unitId: unitId === undefined ? '' : unitId,
+          })
+          setSelfGrades((current) => Object.assign({}, current, { [index]: correct }))
+          await loadList()
+        } catch (failure) {
+          setError(messageOf(failure))
+        } finally {
+          setSelfBusy(null)
         }
       }
       const submit = async () => {
@@ -10738,6 +10771,15 @@ window.__ModuleLoader__.load({
                                   : h('span', { className: 'is-ungraded' }, t('quizUngradedOne'))),
                           outcome !== null && asText(outcome.reference) !== ''
                             ? h('div', { className: 'dsh-lb-quiz-reference' }, t('quizReference') + '：' + asText(outcome.reference))
+                            : null,
+                          outcome !== null && outcome.graded === false
+                            ? h('div', { className: 'dsh-lb-quiz-self' },
+                                Object.prototype.hasOwnProperty.call(selfGrades, index)
+                                  ? h('span', { className: selfGrades[index] ? 'is-correct' : 'is-wrong' },
+                                      t(selfGrades[index] ? 'quizSelfRecordedMastered' : 'quizSelfRecordedReview'))
+                                  : h(React.Fragment, null,
+                                      h(Button, { size: 'sm', disabled: selfBusy !== null, onClick: () => { void selfGrade(index, true) } }, t('quizSelfMastered')),
+                                      h(Button, { size: 'sm', disabled: selfBusy !== null, onClick: () => { void selfGrade(index, false) } }, t('quizSelfReview'))))
                             : null)
                       })),
                       result === null
@@ -13053,6 +13095,9 @@ window.__ModuleLoader__.load({
       '.dsh-lb-quiz-outcome .is-correct{color:var(--dsw-alias-state-success-primary);}',
       '.dsh-lb-quiz-outcome .is-wrong{color:var(--dsw-alias-state-error-primary);}',
       '.dsh-lb-quiz-outcome .is-ungraded{color:var(--dsw-alias-label-secondary);}',
+      '.dsh-lb-quiz-self{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;line-height:18px;}',
+      '.dsh-lb-quiz-self .is-correct{color:var(--dsw-alias-state-success-primary);}',
+      '.dsh-lb-quiz-self .is-wrong{color:var(--dsw-alias-state-error-primary);}',
       '.dsh-lb-quiz-reference{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-lb-quiz-result{display:flex;align-items:center;gap:12px;font-size:13px;}',
       '.dsh-lb-quiz-empty{display:flex;flex-direction:column;gap:10px;align-items:flex-start;}',

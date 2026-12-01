@@ -373,6 +373,19 @@ test('learning_record writes evidence and rejects a model-authored answer', asyn
   assert.equal(runsResponse.status, 200)
   assert.equal(JSON.parse(runsResponse.body).runs.length, 2)
 
+  const selfGradeResponse = await callRoute('/quiz/self-grade', {
+    workspace,
+    file: list.quizzes[0].file,
+    index: 1,
+    correct: false,
+    chapterId: 'c1',
+    unitId: 'u1',
+  })
+  assert.equal(selfGradeResponse.status, 200)
+  assert.equal(JSON.parse(selfGradeResponse.body).correct, false)
+  const attemptsAfterSelfGrade = JSON.parse(readFileSync(join(workspace, '学习档案', 'quiz-runs.json'), 'utf8'))
+  assert.equal(attemptsAfterSelfGrade.runs.at(-1).selfGrades['1'], false)
+
   const coverageResponse = await callRoute('/coverage?workspace=' + encodeURIComponent(workspace), null, 'GET')
   assert.equal(coverageResponse.status, 200)
   assert.ok(JSON.parse(coverageResponse.body).sources[read.sourceId].explained.length >= 1)
