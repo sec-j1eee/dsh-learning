@@ -43,8 +43,9 @@ body{margin:0;background:#0d0e11;color:#eee;font-family:system-ui,sans-serif;pad
 ${styles}
 </style></head><body>
 <div class="dsh-lb-library-preview" style="width:360px;height:420px;">
-  <div class="dsh-lb-library-preview-title"><button class="dsh-lb-library-preview-tab is-active">预览</button><button class="dsh-lb-library-preview-tab">概述</button></div>
+  <div class="dsh-lb-library-preview-title" role="tablist"><button role="tab" aria-selected="true" class="dsh-lb-library-preview-tab is-active">预览</button><button role="tab" aria-selected="false" class="dsh-lb-library-preview-tab">概述</button></div>
   <div class="dsh-lb-library-excerpt dsh-lb-library-excerpt-md dsh-cr-md"><h2>标题</h2><p><strong>粗体</strong> 和 <code>code</code></p><ul><li>第一项</li><li>第二项</li></ul></div>
+  <button class="dsh-lb-course-mini dsh-lb-library-more">显示更多（还有 20 个）</button>
   <label class="dsh-lb-library-overview-range"><span>范围</span><input disabled placeholder="页码范围仅对 PDF 生效"></label>
 </div>
 </body></html>`
@@ -62,6 +63,8 @@ test('library markdown preview is readable and range input is disabled for text'
   await expect(page.locator('.dsh-lb-library-excerpt-md li')).toHaveCount(2)
   await expect(page.locator('.dsh-lb-library-overview-range input')).toBeDisabled()
   await expect(page.locator('.dsh-lb-library-preview-tab.is-active')).toHaveText('预览')
+  await expect(page.locator('.dsh-lb-library-more')).toBeVisible()
+  await expect(page.locator('[role="tab"]')).toHaveCount(2)
 })
 
 test('generation tree keeps roots expanded and subdirectories collapsed', async ({ page }) => {

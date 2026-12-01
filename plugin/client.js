@@ -695,6 +695,7 @@ window.__ModuleLoader__.load({
       librarySearchEmpty: '没有匹配的资料',
       libraryUseSelected: '用资料提问',
       libraryClear: '取消',
+      libraryShowMore: '显示更多（还有 {count} 个）',
       studyStart: '开始会话',
       studyCancel: '取消',
       studyChapter: '章节',
@@ -1319,6 +1320,7 @@ window.__ModuleLoader__.load({
       librarySearchEmpty: 'No matching resources',
       libraryUseSelected: 'Ask with resources',
       libraryClear: 'Clear',
+      libraryShowMore: 'Show more ({count} left)',
       studyStart: 'Start session',
       studyCancel: 'Cancel',
       studyChapter: 'Chapter',
@@ -9573,6 +9575,7 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'dsh-lb-library-file-name',
           title: entry.path,
+          'aria-current': active ? 'true' : undefined,
           onClick: onPreview,
         },
         h('span', { className: 'dsh-lb-library-file-ext' }, asText(entry.extension).replace(/^\./, '').toUpperCase()),
@@ -9592,7 +9595,8 @@ window.__ModuleLoader__.load({
     }
 
     function LibraryDirectory(props) {
-      const { t, directory, entries, selectedPaths, preview, open, onToggle, onPreview, onToggleFile } = props
+      const { t, directory, entries, selectedPaths, preview, open, limit, onMore, onToggle, onPreview, onToggleFile } = props
+      const visible = entries.slice(0, limit)
       return h('div', { className: 'dsh-lb-library-directory' },
         h('button', {
           type: 'button',
@@ -9603,7 +9607,7 @@ window.__ModuleLoader__.load({
         h(LibraryChevron, { open }),
         h('span', null, directory + ' · ' + entries.length)),
         h(LibraryCollapse, { open },
-          entries.map((entry) => h(LibraryFileRow, {
+          visible.map((entry) => h(LibraryFileRow, {
             key: entry.path,
             t,
             entry,
@@ -9611,7 +9615,14 @@ window.__ModuleLoader__.load({
             active: preview !== null && preview.entry.path === entry.path,
             onToggle: () => onToggleFile(entry),
             onPreview: () => onPreview(entry),
-          }))))
+          })),
+          entries.length > limit
+            ? h('button', {
+                type: 'button',
+                className: 'dsh-lb-course-mini dsh-lb-library-more',
+                onClick: onMore,
+              }, t('libraryShowMore', { count: entries.length - limit }))
+            : null))
     }
 
     function CourseLibraryTab(props) {
@@ -9632,6 +9643,7 @@ window.__ModuleLoader__.load({
       const [overviewError, setOverviewError] = useState('')
       const [overviewRange, setOverviewRange] = useState('')
       const [expandedRoots, setExpandedRoots] = useState({})
+      const [visibleCounts, setVisibleCounts] = useState({})
       const [expandedDirs, setExpandedDirs] = useState({})
       const [selectionError, setSelectionError] = useState('')
       const selectedPaths = useMemo(() => new Set(selectedFiles.map((file) => file.path)), [selectedFiles])
@@ -10049,7 +10061,7 @@ window.__ModuleLoader__.load({
               'aria-label': t('librarySearchPlaceholder'),
               onChange: (event) => setQuery(event.target.value),
             }),
-            h('div', { className: 'dsh-lb-library-scroll' },
+            h('div', { className: 'dsh-lb-library-scroll', role: 'region', 'aria-label': t('blockLibrary') },
               roots.length === 0
                 ? h('p', { className: 'dsh-lb-empty-hint' }, t('libraryNoRoots'))
                 : groups.map((group) => {
@@ -10075,8 +10087,10 @@ window.__ModuleLoader__.load({
                               ? h('p', { className: 'dsh-lb-empty-hint' }, queryText === '' ? t('libraryRootEmpty') : t('librarySearchEmpty'))
                               : group.directories.map((directory) => {
                                   if (directory.directory === '') {
+                                    const rootKey = group.root.id + ':'
+                                    const rootLimit = queryText !== '' ? directory.entries.length : (visibleCounts[rootKey] || 80)
                                     return h('div', { key: group.root.id + ':root', className: 'dsh-lb-library-root-files' },
-                                      directory.entries.map((entry) => h(LibraryFileRow, {
+                                      directory.entries.slice(0, rootLimit).map((entry) => h(LibraryFileRow, {
                                         key: entry.path,
                                         t,
                                         entry,
@@ -10089,7 +10103,14 @@ window.__ModuleLoader__.load({
                                           setPreviewPage(null)
                                           setMaterialPane('overview')
                                         },
-                                      })))
+                                      })),
+                                      directory.entries.length > rootLimit
+                                        ? h('button', {
+                                            type: 'button',
+                                            className: 'dsh-lb-course-mini dsh-lb-library-more',
+                                            onClick: () => setVisibleCounts((value) => Object.assign({}, value, { [rootKey]: rootLimit + 80 })),
+                                          }, t('libraryShowMore', { count: directory.entries.length - rootLimit }))
+                                        : null)
                                   }
                                   const directoryKey = group.root.id + ':' + directory.directory
                                   return h(LibraryDirectory, {
@@ -10100,6 +10121,8 @@ window.__ModuleLoader__.load({
                                     selectedPaths,
                                     preview,
                                     open: queryText !== '' || expandedDirs[directoryKey] === true,
+                                    limit: queryText !== '' ? directory.entries.length : (visibleCounts[directoryKey] || 80),
+                                    onMore: () => setVisibleCounts((value) => Object.assign({}, value, { [directoryKey]: (visibleCounts[directoryKey] || 80) + 80 })),
                                     onToggle: () => setExpandedDirs((value) => Object.assign({}, value, { [directoryKey]: expandedDirs[directoryKey] !== true })),
                                     onPreview: (entry) => {
                                       setPreview({ root: group.root, entry })
@@ -10127,14 +10150,18 @@ window.__ModuleLoader__.load({
                 onClick: () => onUseFiles(selectedFiles),
               }, t('libraryUseSelected')))),
           h('aside', { className: 'dsh-lb-library-preview' },
-            h('div', { className: 'dsh-lb-library-preview-title' },
+            h('div', { className: 'dsh-lb-library-preview-title', role: 'tablist', 'aria-label': t('libraryPreview') },
               h('button', {
                 type: 'button',
+                role: 'tab',
+                'aria-selected': materialPane === 'preview' ? 'true' : 'false',
                 className: 'dsh-lb-library-preview-tab' + (materialPane === 'preview' ? ' is-active' : ''),
                 onClick: () => setMaterialPane('preview'),
               }, t('libraryPreview')),
               h('button', {
                 type: 'button',
+                role: 'tab',
+                'aria-selected': materialPane === 'overview' ? 'true' : 'false',
                 className: 'dsh-lb-library-preview-tab' + (materialPane === 'overview' ? ' is-active' : ''),
                 onClick: () => setMaterialPane('overview'),
               }, t('libraryOverview'))),
@@ -13358,6 +13385,8 @@ window.__ModuleLoader__.load({
       '.dsh-lb-library-overview-tips{font-size:12px;line-height:19px;}',
       '.dsh-lb-library-search{height:32px;margin:0 16px 8px;padding:0 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;}',
       '.dsh-lb-library-scroll{flex:1;min-height:0;overflow:auto;padding:4px 12px 12px;}',
+      '.dsh-lb-library-more{margin:4px 0 6px 20px;}',
+      '.dsh-lb-library-scroll button:focus-visible,.dsh-lb-library-preview-tab:focus-visible,.dsh-lb-library-preview-title button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}',
       '.dsh-lb-library-root{margin-top:8px;}',
       '.dsh-lb-library-root-head{display:flex;align-items:center;gap:8px;}',
       '.dsh-lb-library-root-toggle{border:0;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:14px;font-weight:600;line-height:21px;padding:2px 0;cursor:pointer;text-align:left;}',
