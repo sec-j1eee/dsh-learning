@@ -1525,6 +1525,33 @@ function pageRangeSet(value, total) {
   return pages
 }
 
+async function readPdfSourcePages(file, options) {
+  const total = Number.isInteger(options.total) ? options.total : 0
+  const start = Number.isInteger(options.start) && options.start > 0 ? options.start : 1
+  const end = Number.isInteger(options.count) ? Math.min(total, start + Math.max(0, options.count) - 1) : total
+  const pageFilter = options.pageFilter === undefined ? null : options.pageFilter
+  const maxChars = Number.isInteger(options.maxChars) ? options.maxChars : 200000
+  const texts = []
+  const emptyPages = []
+  let chars = 0
+  for (let page = Math.max(1, start); page <= end; page += 4) {
+    const window = Math.min(4, end - page + 1)
+    const payload = await readPdfWindow(file.path, page, window)
+    for (const item of asArray(payload.texts)) {
+      if (pageFilter !== null && !pageFilter.has(item.page)) continue
+      const text = asText(item.text)
+      if (text.trim() === '') {
+        emptyPages.push(item.page)
+        continue
+      }
+      texts.push({ page: item.page, text })
+      chars += text.length
+    }
+    if (chars >= maxChars) break
+  }
+  return { texts, emptyPages, chars }
+}
+
 async function collectGenerationMaterial(ctx, teacher, archive, options) {
   let row = null
   if (asText(options.unitId).trim() !== '') row = findArchiveUnitByRef(archive, options.unitId)
@@ -1568,39 +1595,18 @@ async function collectGenerationMaterial(ctx, teacher, archive, options) {
   const sources = []
   for (const requested of asArray(options.sourcePaths).map((path) => asText(path).trim()).filter((path) => path !== '').slice(0, 8)) {
     const file = await resolveSourceFile(teacher, requested)
-    if (OFFICE_EXTENSIONS.has(file.extension)) {
-      const text = await extractOfficeText(ctx, file, options.signal)
-      sources.push({ title: file.path.split(/[\\/]/).pop() || file.path, text: text.slice(0, 200000) })
-      continue
-    }
     const model = await buildSourceModel(ctx, file, { signal: options.signal })
     if (model.kind === 'text' || model.kind === 'office') {
       const text = model.blocks.map((block) => block.text).join('\n\n')
       sources.push({ title: model.title, text: text.slice(0, 200000) })
       continue
     }
-    const parts = []
-    const emptyPages = []
-    let chars = 0
     const pageFilter = pageRangeSet(options.range, model.total)
-    for (let page = 1; page <= model.total; page += 4) {
-      const payload = await readPdfWindow(file.path, page, 4)
-      for (const item of asArray(payload.texts)) {
-        if (pageFilter !== null && !pageFilter.has(item.page)) continue
-        const text = asText(item.text)
-        if (text.trim() === '') {
-          emptyPages.push(item.page)
-          continue
-        }
-        parts.push('第 ' + item.page + ' 页\n' + text)
-        chars += text.length
-      }
-      if (chars >= 200000) break
-    }
+    const pages = await readPdfSourcePages(file, { total: model.total, pageFilter })
     sources.push({
       title: model.title,
-      text: parts.join('\n\n').slice(0, 200000),
-      visual: emptyPages.length === 0 ? null : { file, pages: emptyPages.slice(0, 8) },
+      text: pages.texts.map((item) => '第 ' + item.page + ' 页\n' + item.text).join('\n\n').slice(0, 200000),
+      visual: pages.emptyPages.length === 0 ? null : { file, pages: pages.emptyPages.slice(0, 8) },
     })
   }
   if (notes.length === 0 && sources.length === 0) {
@@ -3515,30 +3521,11 @@ export function apply(ctx) {
               start = next === undefined ? null : next.page
             }
             if (start !== null) {
-              const pageCount = Math.min(count, model.total - start + 1)
-              const payload = await readPdfWindow(file.path, start, pageCount)
-              for (const item of asArray(payload.texts)) {
+              const pages = await readPdfSourcePages(file, { total: model.total, start, count })
+              for (const item of pages.texts) {
                 const pageBlock = model.blocks.find((block) => block.page === item.page)
                 if (pageBlock === undefined) continue
-                const text = asText(item.text)
-                if (text.trim() === '') {
-                  const visual = await renderPdfPageImage(ctx, file, item.page, exec.signal)
-                  if (visual === null) {
-                    visualGaps.push('第 ' + item.page + ' 页没有可提取文本，请用 read_image 读取页图')
-                    requiresImage.push(item.page)
-                  } else {
-                    blocks.push({
-                      id: pageBlock.id,
-                      kind: 'visual',
-                      location: pageBlock.location,
-                      page: item.page,
-                      prefix: '[页图]',
-                      text: '[页图，请用 read_image 读取]',
-                      imagePath: visual.path,
-                    })
-                  }
-                  continue
-                }
+                const text = item.text
                 blocks.push({
                   id: pageBlock.id,
                   kind: 'page',
@@ -3552,6 +3539,25 @@ export function apply(ctx) {
                     text: paragraph,
                   })),
                 })
+              }
+              for (const page of pages.emptyPages) {
+                const pageBlock = model.blocks.find((block) => block.page === page)
+                if (pageBlock === undefined) continue
+                const visual = await renderPdfPageImage(ctx, file, page, exec.signal)
+                if (visual === null) {
+                  visualGaps.push('第 ' + page + ' 页没有可提取文本，请用 read_image 读取页图')
+                  requiresImage.push(page)
+                } else {
+                  blocks.push({
+                    id: pageBlock.id,
+                    kind: 'visual',
+                    location: pageBlock.location,
+                    page,
+                    prefix: '[页图]',
+                    text: '[页图，请用 read_image 读取]',
+                    imagePath: visual.path,
+                  })
+                }
               }
             }
           } else {
