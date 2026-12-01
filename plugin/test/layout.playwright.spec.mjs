@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+
+test.use({ channel: 'chrome', viewport: { width: 1000, height: 720 } })
+
+function fixture() {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const match = /const STYLES = \[([\s\S]*?)\]\.join\(''\)/.exec(source)
+  if (match === null) throw new Error('STYLES not found')
+  const styles = eval('[' + match[1] + ']').join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--dsw-alias-bg-layer-1:#1b1c20;--dsw-alias-bg-layer-2:#22242a;--dsw-alias-bg-overlay:#121316;--dsw-alias-label-primary:#eee;--dsw-alias-label-secondary:#999;--dsw-alias-border-l1:#333;--dsw-alias-border-l2:#444;--dsw-alias-brand-primary:#7aa2ff;--dsw-alias-state-error-primary:#ff7a7a;--dsw-alias-state-success-primary:#7ad49a;}
+body{margin:0;background:#0d0e11;color:#eee;font-family:system-ui,sans-serif;padding:20px;}
+${styles}
+</style></head><body>
+<div class="dsh-lb-generate" style="width:720px;min-width:0;">
+  <div class="dsh-lb-generate-picker">
+    <div class="dsh-lb-generate-picker-head"><span class="dsh-lb-generate-picker-label">从资料库选择</span><span class="dsh-lb-generate-picked">已选 0 个资料库文件</span><button class="dsh-lb-course-mini">清空路径</button></div>
+    <div class="dsh-lb-generate-tree">
+      <div class="dsh-lb-generate-tree-root"><div class="dsh-lb-generate-tree-root-head">课件 · 21</div>
+        <label class="dsh-lb-generate-tree-file"><input type="checkbox"><span>conc-1.pdf</span></label>
+        <label class="dsh-lb-generate-tree-file"><input type="checkbox"><span>conc-2.pdf</span></label>
+        <details class="dsh-lb-generate-tree-node"><summary>Translate · 11</summary><label class="dsh-lb-generate-tree-file"><input type="checkbox"><span>conc-1-中文版.pdf</span></label></details>
+        <details class="dsh-lb-generate-tree-node"><summary>conc-1-中文版 · 1</summary><label class="dsh-lb-generate-tree-file"><input type="checkbox"><span>conc-1-中文版.pdf</span></label></details>
+      </div>
+      <div class="dsh-lb-generate-tree-root"><div class="dsh-lb-generate-tree-root-head">教材 · 24</div>
+        <details class="dsh-lb-generate-tree-node"><summary>ppt · 9</summary><label class="dsh-lb-generate-tree-file"><input type="checkbox"><span>vm1.pdf</span></label></details>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>`
+}
+
+function libraryFixture() {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const match = /const STYLES = \[([\s\S]*?)\]\.join\(''\)/.exec(source)
+  if (match === null) throw new Error('STYLES not found')
+  const styles = eval('[' + match[1] + ']').join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--dsw-alias-bg-layer-1:#1b1c20;--dsw-alias-bg-layer-2:#22242a;--dsw-alias-bg-overlay:#121316;--dsw-alias-label-primary:#eee;--dsw-alias-label-secondary:#999;--dsw-alias-border-l1:#333;--dsw-alias-border-l2:#444;--dsw-alias-brand-primary:#7aa2ff;--dsw-alias-state-error-primary:#ff7a7a;--dsw-alias-state-success-primary:#7ad49a;}
+body{margin:0;background:#0d0e11;color:#eee;font-family:system-ui,sans-serif;padding:20px;}
+${styles}
+</style></head><body>
+<div class="dsh-lb-library-preview" style="width:360px;height:420px;">
+  <div class="dsh-lb-library-preview-title"><button class="dsh-lb-library-preview-tab is-active">预览</button><button class="dsh-lb-library-preview-tab">概述</button></div>
+  <div class="dsh-lb-library-excerpt dsh-lb-library-excerpt-md dsh-cr-md"><h2>标题</h2><p><strong>粗体</strong> 和 <code>code</code></p><ul><li>第一项</li><li>第二项</li></ul></div>
+  <label class="dsh-lb-library-overview-range"><span>范围</span><input disabled placeholder="页码范围仅对 PDF 生效"></label>
+</div>
+</body></html>`
+}
+
+test('library markdown preview is readable and range input is disabled for text', async ({ page }) => {
+  await page.setContent(libraryFixture())
+  const style = await page.locator('.dsh-lb-library-excerpt-md').evaluate((element) => ({
+    whiteSpace: getComputedStyle(element).whiteSpace,
+    fontFamily: getComputedStyle(element).fontFamily,
+  }))
+  expect(style.whiteSpace).toBe('normal')
+  expect(style.fontFamily.toLowerCase()).not.toContain('monospace')
+  await expect(page.locator('.dsh-lb-library-excerpt-md h2')).toHaveText('标题')
+  await expect(page.locator('.dsh-lb-library-excerpt-md li')).toHaveCount(2)
+  await expect(page.locator('.dsh-lb-library-overview-range input')).toBeDisabled()
+  await expect(page.locator('.dsh-lb-library-preview-tab.is-active')).toHaveText('预览')
+})
+
+test('generation tree keeps roots expanded and subdirectories collapsed', async ({ page }) => {
+  await page.setContent(fixture())
+  await expect(page.locator('.dsh-lb-generate-tree-root')).toHaveCount(2)
+  await expect(page.locator('.dsh-lb-generate-tree-root .dsh-lb-generate-tree-root-head').first()).toBeVisible()
+  await expect(page.locator('.dsh-lb-generate-tree-root .dsh-lb-generate-tree-file').first()).toBeVisible()
+  const details = page.locator('.dsh-lb-generate-tree-node')
+  await expect(details).toHaveCount(3)
+  expect(await details.evaluateAll((nodes) => nodes.map((node) => node.open))).toEqual([false, false, false])
+  const treeStyle = await page.locator('.dsh-lb-generate-tree').evaluate((element) => ({
+    maxHeight: getComputedStyle(element).maxHeight,
+    overflowY: getComputedStyle(element).overflowY,
+  }))
+  expect(treeStyle).toEqual({ maxHeight: '260px', overflowY: 'auto' })
+  const width = await page.locator('.dsh-lb-generate').evaluate((element) => element.getBoundingClientRect().width)
+  expect(width).toBeLessThanOrEqual(720)
+})
