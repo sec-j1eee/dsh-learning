@@ -32,6 +32,8 @@ test('learning board generation and coverage surfaces are present', () => {
     'function ProgressEvidence',
     "extension === 'MD'",
     'MarkdownView, { text: asText(payload.excerpt)',
+    '/* @generated:format:start */',
+    'function formatBytes',
     'libraryOverviewRange',
     'libraryOverviewCoverage',
     'libraryOverviewStale',
