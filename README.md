@@ -1,6 +1,6 @@
 # DSH 学习板块 · Learning Board for DeepSeek Harness
 
-> 版本：`1.1.0` · 资料级概述、Markdown 预览、覆盖定位与清理
+> 版本：`1.1.1` · 资料级概述、Markdown 预览、learning_read/Office 修正
 
 把 DSH 变成一个**按章教学**的私人课程老师：老师在课堂页面里按知识单元讲解、出卡片练习、逐题批改，并把薄弱点与笔记回写到你的学习档案。
 
