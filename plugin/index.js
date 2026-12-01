@@ -1363,12 +1363,16 @@ async function resolveSourceFile(teacher, requested) {
   throw new Error('资料不在课程工作区或资料库根内：' + raw)
 }
 
+function pdfParagraphs(text) {
+  const raw = String(text).replace(/\r\n?/g, '\n').trim()
+  const paragraphs = raw.split(/\n{2,}/).map((item) => item.trim()).filter((item) => item !== '')
+  if (paragraphs.length > 1) return paragraphs
+  return raw.split('\n').map((item) => item.trim()).filter((item) => item !== '')
+}
+
 /** Build the stable block map for one source; PDF ids are page ids. */
-async function buildSourceModel(file) {
+async function buildSourceModel(ctx, file, options) {
   const title = file.path.split(/[\\/]/).pop() || file.path
-  if (OFFICE_EXTENSIONS.has(file.extension)) {
-    throw new Error('Office 资料暂只支持后台生成读取；learning_read 请先用 office 工具转文本')
-  }
   if (file.extension === '.pdf') {
     const meta = await readPdfWindow(file.path, 1, 1)
     const total = Number.isInteger(meta.pages) ? meta.pages : 0
@@ -1379,6 +1383,13 @@ async function buildSourceModel(file) {
       blocks.push({ id: blockIdFor(location, 'page', String(page)), kind: 'page', location, page, prefix: '' })
     }
     return { sourceId: sourceIdFor(file.path), title, kind: 'pdf', version: file.version, path: file.path, total, blocks }
+  }
+  if (OFFICE_EXTENSIONS.has(file.extension)) {
+    const text = await extractOfficeText(ctx, file, options === undefined ? undefined : options.signal)
+    if (text.trim() === '') throw new Error('Office 资料没有可读取的文本')
+    const blocks = parseTextBlocks(text, title)
+    if (blocks.length === 0) throw new Error('Office 资料没有可读取的文本块')
+    return { sourceId: sourceIdFor(file.path), title, kind: 'office', version: file.version, path: file.path, total: blocks.length, blocks }
   }
   if (file.size > READ_TEXT_BYTES_MAX) throw new Error('文本资料超过 4 MB，请缩小范围')
   const text = await fs.readFile(file.path, 'utf8')
@@ -1519,8 +1530,8 @@ async function collectGenerationMaterial(ctx, teacher, archive, options) {
       sources.push({ title: file.path.split(/[\\/]/).pop() || file.path, text: text.slice(0, 200000) })
       continue
     }
-    const model = await buildSourceModel(file)
-    if (model.kind === 'text') {
+    const model = await buildSourceModel(ctx, file, { signal: options.signal })
+    if (model.kind === 'text' || model.kind === 'office') {
       const text = model.blocks.map((block) => block.text).join('\n\n')
       sources.push({ title: model.title, text: text.slice(0, 200000) })
       continue
@@ -3340,7 +3351,7 @@ export function apply(ctx) {
       void debugTool('register-read-attempt')
       const dispose = toolCtx.tools.register({
         name: 'learning_read',
-        description: '读取课程资料的真实原文块：文本/Markdown 按标题、段号、行号切块；PDF 按页提取文本。默认返回最早未讲块；PDF 文本为空时用 read_image 补页图。只返回选中的资料内容，不读整本。',
+        description: '读取课程资料的真实原文块：文本/Markdown/Office 按标题、段号、行号切块；PDF 按页提取文本。默认返回最早未讲块；PDF 文本为空时返回 requiresImage，请用 read_image 补页图。只返回选中的资料内容，不读整本。',
         parameters: {
           type: 'object',
           properties: {
@@ -3367,7 +3378,7 @@ export function apply(ctx) {
           if (teacher === null) throw new Error('当前会话不属于学习板块课程')
           const workspace = teacher.workspace
           const file = await resolveSourceFile(teacher, args.path)
-          const model = await buildSourceModel(file)
+          const model = await buildSourceModel(ctx, file, { signal: exec.signal })
           const coverageRead = await readCoverage(workspace)
           const previous = coverageRead.sources[model.sourceId]
           const explained = previous !== undefined && previous.version === model.version ? asArray(previous.explained) : []
@@ -3399,20 +3410,31 @@ export function apply(ctx) {
           const count = Math.max(1, Math.min(4, Number.isInteger(args.count) ? args.count : 3))
           let blocks = []
           const visualGaps = []
+          const requiresImage = []
           if (model.kind === 'pdf') {
-            let start = Number.isInteger(args.page) && args.page > 0 ? args.page : null
-            if (start === null) {
+            let start = null
+            if (args.page !== undefined) {
+              if (!Number.isInteger(args.page) || args.page < 1 || args.page > model.total) {
+                throw new Error('PDF 页码必须在 1–' + model.total + ' 之间')
+              }
+              start = args.page
+            } else {
               const covered = new Set(explained)
               const next = model.blocks.find((block) => !covered.has(block.id))
               start = next === undefined ? null : next.page
             }
             if (start !== null) {
-              const payload = await readPdfWindow(file.path, start, count)
+              const pageCount = Math.min(count, model.total - start + 1)
+              const payload = await readPdfWindow(file.path, start, pageCount)
               for (const item of asArray(payload.texts)) {
                 const pageBlock = model.blocks.find((block) => block.page === item.page)
                 if (pageBlock === undefined) continue
                 const text = asText(item.text)
-                if (text.trim() === '') visualGaps.push('第 ' + item.page + ' 页没有可提取文本，请用 read_image 读取页图')
+                if (text.trim() === '') {
+                  visualGaps.push('第 ' + item.page + ' 页没有可提取文本，请用 read_image 读取页图')
+                  requiresImage.push(item.page)
+                  continue
+                }
                 blocks.push({
                   id: pageBlock.id,
                   kind: 'page',
@@ -3420,6 +3442,11 @@ export function apply(ctx) {
                   page: item.page,
                   prefix: text.replace(/^\s+/, '').slice(0, 80),
                   text,
+                  paragraphs: pdfParagraphs(text).map((paragraph, index) => ({
+                    index: index + 1,
+                    location: pageBlock.location + ' · 第 ' + (index + 1) + ' 段',
+                    text: paragraph,
+                  })),
                 })
               }
             }
@@ -3435,6 +3462,9 @@ export function apply(ctx) {
               text: block.text,
             }))
           }
+          const coveredAfterRead = new Set(explained)
+          for (const block of blocks) coveredAfterRead.add(block.id)
+          const complete = model.blocks.every((block) => coveredAfterRead.has(block.id))
           const packet = {
             id: randomUUID(),
             sessionId,
@@ -3460,9 +3490,10 @@ export function apply(ctx) {
             version: model.version,
             total: model.total,
             coverage,
-            complete: blocks.length === 0,
+            complete,
             blocks,
             visualGaps,
+            requiresImage,
           })
         },
       }, { when: ({ agent }) => owns(agent) })
@@ -3473,4 +3504,4 @@ export function apply(ctx) {
 }
 
 export const inject = ['webServer']
-export { extractOfficeText, renderVisualPages, pageRangeSet }
+export { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs }

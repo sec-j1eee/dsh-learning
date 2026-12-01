@@ -5,13 +5,18 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 const hostUrl = new URL('../index.js', import.meta.url).href
-const { extractOfficeText, renderVisualPages, pageRangeSet } = await import(hostUrl)
+const { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs } = await import(hostUrl)
 
 test('overview page ranges accept lists and reject invalid input', () => {
   assert.deepEqual(Array.from(pageRangeSet('1-2,4', 10)), [1, 2, 4])
   assert.equal(pageRangeSet('全文', 10), null)
   assert.throws(() => pageRangeSet('x', 10))
   assert.throws(() => pageRangeSet('4-2', 10))
+})
+
+test('PDF paragraphs preserve a page-local sequence', () => {
+  assert.deepEqual(pdfParagraphs('first\n\nsecond\n\nthird'), ['first', 'second', 'third'])
+  assert.deepEqual(pdfParagraphs('first\nsecond'), ['first', 'second'])
 })
 
 test('office extraction uses the host conversion service', async () => {
