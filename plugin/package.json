@@ -1,11 +1,11 @@
 {
   "name": "dsh-learning-board",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test test/tool.test.mjs test/layout.test.mjs test/client-parse.test.mjs test/document-extract.test.mjs",
-    "test:all": "npm test && npm run test:layout",
+    "test:all": "npm test && npm run test:layout && npm run test:native",
     "test:layout": "playwright test test/layout.playwright.spec.mjs",
     "test:native": "node --test test/native-check.test.mjs"
   },

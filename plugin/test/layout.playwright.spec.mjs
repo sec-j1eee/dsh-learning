@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
-test.use({ channel: 'chrome', viewport: { width: 1000, height: 720 } })
+test.use({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', viewport: { width: 1000, height: 720 } })
 
 function fixture() {
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')

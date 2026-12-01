@@ -3614,4 +3614,4 @@ export function apply(ctx) {
 }
 
 export const inject = ['webServer']
-export { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs }
+export { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs, readCoverage, writeCoverage }

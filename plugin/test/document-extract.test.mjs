@@ -5,7 +5,22 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 const hostUrl = new URL('../index.js', import.meta.url).href
-const { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs } = await import(hostUrl)
+const { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs, readCoverage, writeCoverage } = await import(hostUrl)
+
+test('coverage writes reject stale revisions', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-learning-coverage-'))
+  try {
+    await writeCoverage(root, { a: { sourceId: 'a', path: 'a.md', explained: [], needsReview: [] } }, 1, 0)
+    const read = await readCoverage(root)
+    assert.equal(read.rev, 1)
+    await assert.rejects(
+      () => writeCoverage(root, { a: { sourceId: 'a', path: 'a.md', explained: [], needsReview: [] } }, 2, 0),
+      /覆盖已被其他操作更新/,
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
 test('overview page ranges accept lists and reject invalid input', () => {
   assert.deepEqual(Array.from(pageRangeSet('1-2,4', 10)), [1, 2, 4])
