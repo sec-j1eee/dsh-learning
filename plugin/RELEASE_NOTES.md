@@ -1,5 +1,10 @@
 # 学习板块 1.2.0
 
+## 1.2.4
+
+- 修复 `learning_record` 的 answer 校验：忽略 `time-context` / `runtime-context` 等合成 user 消息，只认真实用户消息；
+- 解决旧 quiz 卡片答题后反复报“answer 必须引用最近一条真实用户回答”的循环。
+
 ## 1.2.3
 
 - 资料概述复用后台生成的模型选择；

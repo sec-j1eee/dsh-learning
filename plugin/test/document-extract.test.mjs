@@ -5,7 +5,21 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 const hostUrl = new URL('../index.js', import.meta.url).href
-const { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs, readCoverage, writeCoverage } = await import(hostUrl)
+const { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs, readCoverage, writeCoverage, latestUserText } = await import(hostUrl)
+
+test('latestUserText ignores time-context and system-reminder records', async () => {
+  const answer = '【答题】单元 1\nQ1: C\nQ2: B'
+  const controller = {
+    events: async () => ({
+      records: [
+        { event: { type: 'user/message', data: { content: [{ type: 'text', text: answer }], source: { kind: 'user' } } } },
+        { event: { type: 'user/message', data: { content: [{ type: 'text', text: 'Time sampled while preparing turn 4' }], source: { kind: 'time-context' } } } },
+        { event: { type: 'user/message', data: { content: [{ type: 'text', text: '<system-reminder>ctx</system-reminder>' }], source: { kind: 'runtime-context' } } } },
+      ],
+    }),
+  }
+  assert.equal(await latestUserText(controller, 'session-test'), answer)
+})
 
 test('coverage writes reject stale revisions', async () => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-learning-coverage-'))

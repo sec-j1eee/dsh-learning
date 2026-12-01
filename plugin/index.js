@@ -2088,12 +2088,17 @@ async function latestUserText(controller, sessionId, signal) {
   for (const record of asArray(page && page.records)) {
     const event = record && record.event ? record.event : record
     if (!event || event.type !== 'user/message') continue
+    const source = event.data && event.data.source
+    if (source !== null && source !== undefined && typeof source === 'object'
+      && asText(source.kind) !== '' && source.kind !== 'user') continue
     const content = event.data && event.data.content
     const text = asArray(content)
       .filter((block) => block !== null && block !== undefined && block.type === 'text' && typeof block.text === 'string')
       .map((block) => block.text)
       .join('\n')
-    if (text.trim() !== '') latest = text
+    if (text.trim() === '') continue
+    if (text.startsWith('<system-reminder>') || text.startsWith('Time sampled while preparing turn')) continue
+    latest = text
   }
   return latest
 }
@@ -3631,4 +3636,4 @@ export function apply(ctx) {
 }
 
 export const inject = ['webServer']
-export { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs, readCoverage, writeCoverage }
+export { extractOfficeText, renderVisualPages, pageRangeSet, pdfParagraphs, readCoverage, writeCoverage, latestUserText }
