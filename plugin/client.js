@@ -9568,6 +9568,43 @@ window.__ModuleLoader__.load({
      * the right, and a footer that hands the selection to the study tab. Files
      * are never copied; previews go through the Host's read-only route.
      */
+    function generationModelOptions(models) {
+      return asArray(models && models.groups).flatMap((group) => asArray(group.models).map((model) => ({
+        key: group.id + '/' + model.id,
+        label: group.name + ' / ' + model.name,
+        provider: group.id,
+        model: model.id,
+      })))
+    }
+
+    function defaultGenerationModelKey(models, options) {
+      const preferred = models && models.default !== null && models.default !== undefined
+        ? models.default.provider + '/' + models.default.model
+        : ''
+      return preferred !== '' ? preferred : (options[0] === undefined ? '' : options[0].key)
+    }
+
+    function readGenerationModelKey(fallback) {
+      try {
+        const stored = typeof window !== 'undefined' && window.localStorage !== undefined
+          ? window.localStorage.getItem('dsh-learning-generate-model')
+          : ''
+        return typeof stored === 'string' && stored !== '' ? stored : fallback
+      } catch (error) {
+        return fallback
+      }
+    }
+
+    function rememberGenerationModelKey(key) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage !== undefined) {
+          window.localStorage.setItem('dsh-learning-generate-model', key)
+        }
+      } catch (error) {
+        // localStorage may be unavailable in sandboxed renderers.
+      }
+    }
+
     function LibraryFileRow(props) {
       const { t, entry, checked, active, onToggle, onPreview } = props
       return h('div', { className: 'dsh-lb-library-file' + (active ? ' is-preview' : '') + (checked ? ' is-checked' : '') },
@@ -9632,7 +9669,7 @@ window.__ModuleLoader__.load({
     }
 
     function CourseLibraryTab(props) {
-      const { teacher, t, library, coverage, focusRequest, selectedFiles, onSelectionChange, onUseFiles, onRefresh, onOpenWorkspace, onFocusHandled } = props
+      const { teacher, t, library, coverage, focusRequest, selectedFiles, onSelectionChange, onUseFiles, onRefresh, onOpenWorkspace, onFocusHandled, models } = props
       const roots = asArray(teacher.roots)
       const [query, setQuery] = useState('')
       const [preview, setPreview] = useState(null)
@@ -9648,6 +9685,8 @@ window.__ModuleLoader__.load({
       const [overviewRevKnown, setOverviewRevKnown] = useState(false)
       const [overviewError, setOverviewError] = useState('')
       const [overviewRange, setOverviewRange] = useState('')
+      const overviewModelOptions = generationModelOptions(models)
+      const [overviewModel, setOverviewModel] = useState(() => readGenerationModelKey(defaultGenerationModelKey(models, overviewModelOptions)))
       const [expandedRoots, setExpandedRoots] = useState({})
       const [visibleCounts, setVisibleCounts] = useState({})
       const [expandedDirs, setExpandedDirs] = useState({})
@@ -9817,6 +9856,7 @@ window.__ModuleLoader__.load({
         setOverviewPhase('queued')
         setOverviewJobId('')
         try {
+          const selectedModel = overviewModelOptions.find((option) => option.key === overviewModel)
           const started = await apiSend('POST', '/generate/start', {
             workspace: teacher.workspace,
             kind: 'overview',
@@ -9824,6 +9864,9 @@ window.__ModuleLoader__.load({
             title: preview.entry.name.replace(/\.[^.]+$/, ''),
             range,
             includeNotes: false,
+            model: selectedModel === undefined
+              ? null
+              : { provider: selectedModel.provider, model: selectedModel.model },
           })
           let job = started.job
           setOverviewJobId(job.id)
@@ -9955,7 +9998,19 @@ window.__ModuleLoader__.load({
                 t(overviewBusy ? 'libraryOverviewGenerating' : (summary === null ? 'libraryOverviewGenerate' : 'libraryOverviewRegenerate'))),
               overviewBusy && overviewJobId !== '' ? h(Button, { size: 'sm', onClick: () => { void cancelSourceOverview() } }, t('generateCancel')) : null,
               summary === null ? null : h(Button, { size: 'sm', onClick: () => { void deleteSourceOverview() } }, t('libraryOverviewDelete')))),
-          focusLocation === '' ? null : h('p', { className: 'dsh-lb-library-focus-location' }, t('libraryFocusLocation', { location: focusLocation })),          h('label', { className: 'dsh-lb-library-overview-range' },
+          focusLocation === '' ? null : h('p', { className: 'dsh-lb-library-focus-location' }, t('libraryFocusLocation', { location: focusLocation })),
+          overviewModelOptions.length === 0
+            ? null
+            : h('label', { className: 'dsh-lb-library-overview-model' },
+                h('span', null, t('generateModel')),
+                h('select', {
+                  value: overviewModel,
+                  onChange: (event) => {
+                    setOverviewModel(event.target.value)
+                    rememberGenerationModelKey(event.target.value)
+                  },
+                }, overviewModelOptions.map((option) => h('option', { key: option.key, value: option.key }, option.label)))),
+          h('label', { className: 'dsh-lb-library-overview-range' },
             h('span', null, t('libraryOverviewRange')),
             h('input', {
               value: rangeDisabled ? '' : overviewRange,
@@ -10873,16 +10928,8 @@ window.__ModuleLoader__.load({
     function GenerateDialog(props) {
       const { teacher, t, onClose, onSaved, chapterId, unitId, initialKind, library, models } = props
       const [kind, setKind] = useState(initialKind === undefined ? 'cards' : initialKind)
-      const modelOptions = asArray(models && models.groups).flatMap((group) => asArray(group.models).map((model) => ({
-        key: group.id + '/' + model.id,
-        label: group.name + ' / ' + model.name,
-        provider: group.id,
-        model: model.id,
-      })))
-      const defaultModel = models && models.default !== null && models.default !== undefined
-        ? models.default.provider + '/' + models.default.model
-        : (modelOptions[0] === undefined ? '' : modelOptions[0].key)
-      const [modelRoute, setModelRoute] = useState(defaultModel)
+      const modelOptions = generationModelOptions(models)
+      const [modelRoute, setModelRoute] = useState(() => readGenerationModelKey(defaultGenerationModelKey(models, modelOptions)))
       const readPrice = (key) => {
         try {
           return typeof window !== 'undefined' && window.localStorage !== undefined ? (window.localStorage.getItem(key) || '') : ''
@@ -11275,7 +11322,10 @@ window.__ModuleLoader__.load({
                 h('select', {
                   className: 'dsh-lb-generate-model',
                   value: modelRoute,
-                  onChange: (event) => setModelRoute(event.target.value),
+                  onChange: (event) => {
+                    setModelRoute(event.target.value)
+                    rememberGenerationModelKey(event.target.value)
+                  },
                 }, modelOptions.map((option) => h('option', { key: option.key, value: option.key }, option.label)))),
           h('div', { className: 'dsh-lb-generate-prices' },
             h('label', { className: 'dsh-lb-generate-price' },
@@ -11585,6 +11635,7 @@ window.__ModuleLoader__.load({
           t,
           library,
           coverage,
+          models,
           focusRequest: libraryFocus,
           onFocusHandled: () => setLibraryFocus(null),
           selectedFiles: studyFiles,
@@ -13357,6 +13408,8 @@ window.__ModuleLoader__.load({
       '.dsh-lb-library-overview-coverage{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-lb-library-overview-stale{font-size:11px;line-height:16px;color:var(--dsw-alias-state-warning-primary, #d6a84b);}',
       '.dsh-lb-library-overview-range{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-lb-library-overview-model{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-lb-library-overview-model select{box-sizing:border-box;flex:1;min-width:0;max-width:280px;height:28px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:0 7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;}',
       '.dsh-lb-library-overview-range input{box-sizing:border-box;flex:1;max-width:220px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:5px 7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;}',
       '.dsh-lb-library-overview-range input:disabled{opacity:.55;cursor:not-allowed;}',
       '.dsh-lb-library-overview-section h5{margin:2px 0 3px;font-size:12px;line-height:18px;}',

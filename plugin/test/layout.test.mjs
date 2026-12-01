@@ -39,6 +39,7 @@ test('learning board generation and coverage surfaces are present', () => {
     'libraryOverviewRange',
     'libraryOverviewCoverage',
     'libraryOverviewStale',
+    'dsh-lb-library-overview-model',
     'coverageOpenSource',
     'libraryFocusLocation',
     'source-overview/save',
