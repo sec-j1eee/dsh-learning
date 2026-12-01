@@ -630,6 +630,9 @@ window.__ModuleLoader__.load({
       quizRepairTitle: '未渲染的 quiz',
       quizExportCsv: '导出 CSV',
       quizRename: '重命名',
+      quizDelete: '删除测验',
+      quizDeleteTitle: '删除这份测验？',
+      quizDeleteBody: '将删除「{title}」的测验文件；历史作答记录保留。',
       quizRenamePlaceholder: '输入测验名称',
       quizRenameSave: '保存名称',
       quizRenameCancel: '取消',
@@ -1250,6 +1253,9 @@ window.__ModuleLoader__.load({
       quizRepairTitle: 'Unrendered quiz',
       quizExportCsv: 'Export CSV',
       quizRename: 'Rename',
+      quizDelete: 'Delete quiz',
+      quizDeleteTitle: 'Delete this quiz?',
+      quizDeleteBody: 'Deletes the quiz file “{title}”; attempt history is kept.',
       quizRenamePlaceholder: 'Quiz name',
       quizRenameSave: 'Save name',
       quizRenameCancel: 'Cancel',
@@ -10537,7 +10543,7 @@ window.__ModuleLoader__.load({
     }
 
     function QuizTab(props) {
-      const { teacher, t, actions, onGenerate, refreshKey, chapterId, unitId } = props
+      const { teacher, t, actions, onGenerate, refreshKey, chapterId, unitId, openConfirm } = props
       const [quizzes, setQuizzes] = useState([])
       const [runs, setRuns] = useState([])
       const [selected, setSelected] = useState(null)
@@ -10635,6 +10641,26 @@ window.__ModuleLoader__.load({
           setError(messageOf(failure))
         } finally {
           setSelfBusy(null)
+        }
+      }
+      const deleteQuiz = () => {
+        if (selected === null) return
+        const run = async () => {
+          try {
+            await apiSend('POST', '/quiz/delete', { workspace: teacher.workspace, file: selected.file })
+            setSelected(null)
+            setResult(null)
+            setStatus('loading')
+            await loadList()
+          } catch (failure) {
+            setError(messageOf(failure))
+          }
+        }
+        const title = selected.quiz.title === '' ? selected.file : selected.quiz.title
+        if (typeof openConfirm === 'function') {
+          openConfirm(t('quizDeleteTitle'), t('quizDeleteBody', { title }), run, t('confirmDelete'))
+        } else {
+          void run()
         }
       }
       const submit = async () => {
@@ -10746,14 +10772,20 @@ window.__ModuleLoader__.load({
                         h('div', { className: 'dsh-lb-quiz-title' }, selected.quiz.title === '' ? selected.file : selected.quiz.title),
                         renaming
                           ? null
-                          : h('button', {
-                              type: 'button',
-                              className: 'dsh-lb-course-mini',
-                              onClick: () => {
-                                setRenaming(true)
-                                setRenameValue(selected.quiz.title === '' ? selected.file : selected.quiz.title)
-                              },
-                            }, t('quizRename'))),
+                          : h(React.Fragment, null,
+                              h('button', {
+                                type: 'button',
+                                className: 'dsh-lb-course-mini',
+                                onClick: () => {
+                                  setRenaming(true)
+                                  setRenameValue(selected.quiz.title === '' ? selected.file : selected.quiz.title)
+                                },
+                              }, t('quizRename')),
+                              h('button', {
+                                type: 'button',
+                                className: 'dsh-lb-course-mini',
+                                onClick: deleteQuiz,
+                              }, t('quizDelete')))),
                       renaming
                         ? h('div', { className: 'dsh-lb-quiz-rename' },
                             h('input', {
@@ -11585,6 +11617,7 @@ window.__ModuleLoader__.load({
           teacher,
           t,
           actions,
+          openConfirm,
           onGenerate: () => {
             setGenerateInitialKind('quiz')
             setGenerateOpen(true)

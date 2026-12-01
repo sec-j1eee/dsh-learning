@@ -2694,6 +2694,23 @@ async function handleRequest(request, response, ctx) {
     return
   }
 
+  if (route === '/quiz/delete' && method === 'POST') {
+    const body = await readBody(request)
+    const workspace = await workspaceDirectory(body.workspace)
+    const requested = asText(body.file).trim()
+    if (!/^quiz-[A-Za-z0-9._-]+\.json$/i.test(requested)) throw new RequestError(400, '测验文件名无效')
+    const file = join(quizDirectory(workspace), requested)
+    if (!pathWithin(quizDirectory(workspace), file)) throw new RequestError(400, '测验文件越界')
+    try {
+      await fs.unlink(file)
+    } catch (error) {
+      if (error.code === 'ENOENT') throw new RequestError(404, '测验文件不存在')
+      throw error
+    }
+    sendJson(response, 200, { ok: true, file: requested })
+    return
+  }
+
   if (route === '/quiz/self-grade' && method === 'POST') {
     const body = await readBody(request)
     const workspace = await workspaceDirectory(body.workspace)
