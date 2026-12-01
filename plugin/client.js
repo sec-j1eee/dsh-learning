@@ -699,12 +699,7 @@ window.__ModuleLoader__.load({
       studyStart: '开始会话',
       studyCancel: '取消',
       studyChapter: '章节',
-      chapterManage: '章节管理',
-      homeContinue: '继续学习',
-      homeStart: '开始学习',
-      homeEnter: '进入课程',
-      homeNoUnit: '还没有进行中的章节，进入课程选择一节开始。',
-      homeMyCourses: '我的课程',
+      chapterManage: '章节管理',      homeMyCourses: '我的课程',
       homeOverview: '学习概览',
       homeCourses: '课程',
       homeActive: '进行中',
@@ -1324,12 +1319,7 @@ window.__ModuleLoader__.load({
       studyStart: 'Start session',
       studyCancel: 'Cancel',
       studyChapter: 'Chapter',
-      chapterManage: 'Chapters',
-      homeContinue: 'Continue learning',
-      homeStart: 'Start learning',
-      homeEnter: 'Open course',
-      homeNoUnit: 'No chapter in progress. Open the course and pick one.',
-      homeMyCourses: 'My courses',
+      chapterManage: 'Chapters',      homeMyCourses: 'My courses',
       homeOverview: 'Overview',
       homeCourses: 'Courses',
       homeActive: 'In progress',
@@ -12214,15 +12204,6 @@ window.__ModuleLoader__.load({
       }
       homeRecent.sort((left, right) => String(right.session.lastActiveAt).localeCompare(String(left.session.lastActiveAt)))
       const recentSessions = homeRecent.slice(0, 6)
-      const heroLatest = recentSessions.length === 0 ? null : recentSessions[0]
-      const heroTeacher = heroLatest !== null
-        ? heroLatest.course
-        : (teacher !== null && visibleTeachers.some((row) => row.id === teacher.id) ? teacher : null)
-      const heroArchive = heroTeacher === null ? null : snapshot.archives[heroTeacher.id]
-      const homeCurrent = heroLatest !== null
-        ? { chapter: heroLatest.chapter, unit: heroLatest.unit, session: heroLatest.session }
-        : (heroArchive === undefined || heroArchive === null ? null : currentUnitOf(heroArchive))
-      const homeActiveCount = heroArchive === undefined || heroArchive === null ? 0 : activeUnits(heroArchive).length
       const homeStats = { active: 0, points: 0, due: 0 }
       const now = Date.now()
       for (const course of visibleTeachers) {
@@ -12243,43 +12224,6 @@ window.__ModuleLoader__.load({
         setCourseOpen(true)
         setCourseTab(hasActive ? 'study' : 'library')
       }
-      const hero = heroTeacher === null
-        ? h('section', { className: 'dsh-lb-home-hero' },
-            h('p', { className: 'dsh-lb-home-kicker' }, t('title')),
-            h('h2', null, filterPersona === null ? t('listEmptyTitle') : t('personaNoCourses')))
-        : h('section', { className: 'dsh-lb-home-hero' },
-            h('p', { className: 'dsh-lb-home-kicker' }, homeCurrent === null ? t('homeStart') : t('homeContinue')),
-            h('h2', null, heroTeacher.course.trim() === '' ? TEACHER_NAME : heroTeacher.course),
-            h('p', { className: 'dsh-lb-home-hero-sub' },
-              homeCurrent === null
-                ? t('homeNoUnit')
-                : homeCurrent.chapter.title + ' · ' + homeCurrent.unit.title
-                  + ' · ' + t('chapterPointCount', { count: chapterPointsOf(heroArchive, homeCurrent.chapter).length })),
-            h('button', {
-              type: 'button',
-              className: 'dsh-lb-home-hero-action',
-              disabled: classroomWaiting,
-              onClick: () => {
-                if (homeCurrent === null) {
-                  openCourse(heroTeacher.id)
-                  return
-                }
-                setLaunchFromHome(true)
-                setCourseTab('study')
-                actions.selectTeacher(heroTeacher.id)
-                const sessionId = homeCurrent.session !== undefined && homeCurrent.session !== null
-                  ? asText(homeCurrent.session.id)
-                  : asText(homeCurrent.unit.sessionId)
-                const recorded = asArray(homeCurrent.unit.sessions).some((session) => session.id === sessionId)
-                if (recorded) {
-                  void actions.openUnitSession(heroTeacher.id, homeCurrent.unit.id, sessionId)
-                } else if (asText(homeCurrent.unit.sessionId) !== '') {
-                  void actions.continueUnit(heroTeacher.id, homeCurrent.unit.id)
-                } else {
-                  void actions.startChapter(heroTeacher.id, homeCurrent.chapter.id, 'main')
-                }
-              },
-            }, classroomWaiting ? t('crOpening') : (homeCurrent === null ? t('homeEnter') : t('actionContinue') + ' →')))
       const courseCards = visibleTeachers.length === 0
         ? null
         : h('div', { className: 'dsh-lb-home-grid' }, visibleTeachers.map((course) => h('button', {
@@ -12327,11 +12271,12 @@ window.__ModuleLoader__.load({
           personaBar),
         h('div', { className: 'dsh-lb-home-body' },
           h('main', { className: 'dsh-lb-home-main' },
-            hero,
             h('div', { className: 'dsh-lb-home-section' },
               h('h2', null, t('homeMyCourses')),
               h('span', null, String(visibleTeachers.length))),
-            courseCards),
+            courseCards === null
+              ? h('p', { className: 'dsh-lb-empty-hint' }, t('listEmptyTitle'))
+              : courseCards),
           h('aside', { className: 'dsh-lb-home-aside' },
             h('section', { className: 'dsh-lb-home-panel dsh-lb-home-overview' },
               h('div', { className: 'dsh-lb-home-panel-head' },
@@ -12768,13 +12713,6 @@ window.__ModuleLoader__.load({
       '.dsh-lb-home-head .dsh-lb-persona-chip{font-size:13px;height:30px;}',
       '.dsh-lb-home-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:4px 24px 24px;overflow:hidden;}',
       '.dsh-lb-home-main{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:16px;padding-right:2px;}',
-      '.dsh-lb-home-hero{position:relative;min-height:154px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:22px 24px;border:1px solid var(--dsw-alias-border-l2);border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,var(--dsw-alias-bg-layer-1)),color-mix(in srgb,var(--dsw-alias-bg-layer-1) 80%,transparent));overflow:hidden;}',
-      '.dsh-lb-home-hero::after{content:"";position:absolute;right:-40px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent),transparent 70%);pointer-events:none;}',
-      '.dsh-lb-home-kicker{margin:0;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;letter-spacing:.06em;}',
-      '.dsh-lb-home-hero h2{margin:0;font-size:28px;line-height:36px;font-weight:650;letter-spacing:.01em;}',
-      '.dsh-lb-home-hero-sub{margin:0;max-width:760px;color:var(--dsw-alias-label-secondary);font-size:13.5px;line-height:21px;}',
-      '.dsh-lb-home-hero-action{margin-top:8px;height:36px;padding:0 16px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,transparent);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer;}',
-      '.dsh-lb-home-hero-action:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 32%,transparent);}',
       '.dsh-lb-home-section{display:flex;align-items:center;gap:8px;margin-top:2px;}',
       '.dsh-lb-home-section h2{margin:0;font-size:16px;line-height:24px;font-weight:600;}',
       '.dsh-lb-home-section span{color:var(--dsw-alias-label-secondary);font-size:12px;}',
@@ -12803,10 +12741,6 @@ window.__ModuleLoader__.load({
       '.dsh-lb-home-modelbar .dsh-lb-model-select{height:34px;font-size:15px;}',
       '.dsh-lb-home-title-actions .dsh-lb-btn{height:36px;font-size:14px;}',
       '.dsh-lb-home .dsh-lb-persona-chip{height:32px;font-size:14px;}',
-      '.dsh-lb-home-kicker{font-size:14px;line-height:20px;}',
-      '.dsh-lb-home-hero h2{font-size:32px;line-height:42px;}',
-      '.dsh-lb-home-hero-sub{font-size:16px;line-height:24px;}',
-      '.dsh-lb-home-hero-action{height:40px;padding:0 18px;font-size:15px;}',
       '.dsh-lb-home-section h2{font-size:18px;line-height:26px;}',
       '.dsh-lb-home-section span{font-size:14px;}',
       '.dsh-lb-home-card-name{font-size:20px;line-height:28px;}',
@@ -12889,7 +12823,6 @@ window.__ModuleLoader__.load({
       '.dsh-lb-home-dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,42%);gap:18px;align-items:stretch;}',
       '.dsh-lb-home-overview{display:flex;flex-direction:column;min-height:240px;}',
       '.dsh-lb-home-overview .dsh-lb-home-stats{margin-top:2px;}',
-      '.dsh-lb-home-hero{height:100%;min-height:240px;}',
       '.dsh-lb-home-courses{display:flex;flex-direction:column;gap:12px;}',
       '.dsh-lb-home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}',
       '.dsh-lb-home-card{min-height:150px;}',
@@ -12898,10 +12831,6 @@ window.__ModuleLoader__.load({
       '.dsh-lb-home-modelbar .dsh-lb-model-select{font-size:15px;height:34px;}',
       '.dsh-lb-home .dsh-lb-persona-chip{font-size:14px;height:32px;}',
       '.dsh-lb-home-title-actions .dsh-lb-btn{font-size:14px;height:34px;}',
-      '.dsh-lb-home-kicker{font-size:13px;line-height:19px;}',
-      '.dsh-lb-home-hero h2{font-size:30px;line-height:40px;}',
-      '.dsh-lb-home-hero-sub{font-size:15px;line-height:23px;}',
-      '.dsh-lb-home-hero-action{height:38px;font-size:14px;}',
       '.dsh-lb-home-panel-head h3{font-size:16px;}',
       '.dsh-lb-home-stats span{font-size:14px;}',
       '.dsh-lb-home-stats b{font-size:16px;}',
@@ -12928,12 +12857,10 @@ window.__ModuleLoader__.load({
       '.dsh-lb-home-main{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:16px;padding-right:2px;}',
       '.dsh-lb-home-aside{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;align-self:start;}',
       '.dsh-lb-home-overview{min-height:0;}',
-      '.dsh-lb-home-hero{height:auto;min-height:220px;}',
       '.dsh-lb-home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}',
       '.dsh-lb-home-card{min-height:140px;}',
       '.dsh-lb-home-head{width:100%;max-width:1280px;margin:0 auto;}',
       '.dsh-lb-home-body{width:100%;max-width:1280px;margin:0 auto;}',
-      '.dsh-lb-home-hero{height:auto;min-height:180px;max-height:200px;}',
       '.dsh-lb-home-card{min-height:112px;}',
       '.dsh-lb-home-modelbar .dsh-lb-model-label{font-size:14px;}',
       '.dsh-lb-course-page .dsh-lb-root-name{font-size:16px;line-height:23px;}',
@@ -13353,8 +13280,6 @@ window.__ModuleLoader__.load({
       '.dsh-lb-home-head{width:100%;max-width:1120px;margin:0 auto;}',
       '.dsh-lb-home-body{width:100%;max-width:1120px;margin:0 auto;grid-template-columns:minmax(0,1fr) 340px;gap:22px;padding:4px 24px 22px;}',
       '.dsh-lb-home-main{gap:16px;padding-right:4px;}',
-      '.dsh-lb-home-hero{height:auto;min-height:0;max-height:none;gap:5px;padding:20px 24px;}',
-      '.dsh-lb-home-hero-action{margin-top:8px;}',
       '.dsh-lb-home-section{margin-top:0;}',
       '.dsh-lb-home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}',
       '.dsh-lb-home-card{height:auto;min-height:80px;padding:14px 18px;gap:14px;}',
@@ -13522,7 +13447,6 @@ window.__ModuleLoader__.load({
       '/* flash prompts and grades: low-saturation pink family */ .dsh-lb-flash-missing-chip{border-color:rgba(216,167,181,.34);background:rgba(216,167,181,.08);color:#d8b0bc;} .dsh-lb-flash-notes{height:24px;min-height:24px;gap:8px;font-size:12px;line-height:18px;} .dsh-lb-flash-notes .dsh-lb-flash-quality{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(216,167,181,.24);border-radius:999px;background:rgba(216,167,181,.07);color:#d8b0bc;font-size:12px;line-height:18px;} .dsh-lb-flash-grades .dsh-lb-grade--again{border-color:rgba(196,154,146,.50);background:rgba(196,154,146,.13);} .dsh-lb-flash-grades .dsh-lb-grade--hard{border-color:rgba(192,176,131,.50);background:rgba(192,176,131,.13);} .dsh-lb-flash-grades .dsh-lb-grade--good{border-color:rgba(166,184,154,.50);background:rgba(166,184,154,.13);} .dsh-lb-flash-grades .dsh-lb-grade--easy{border-color:rgba(159,176,191,.50);background:rgba(159,176,191,.13);} .dsh-lb-flash-workspace .dsh-lb-flash-stage{padding-bottom:28px;}',
       '/* grade row spans the card; move the card block up a little */ .dsh-lb-flash-workspace .dsh-lb-flash-stage{padding-bottom:42px;} .dsh-lb-flash-workspace .dsh-lb-flash-main{flex-direction:column;gap:10px;} .dsh-lb-flash-workspace .dsh-lb-flash-column{display:contents;} .dsh-lb-flash-workspace .dsh-lb-flash-card{height:min(390px,52vh);} .dsh-lb-flash-workspace .dsh-lb-flash-side{order:3;width:min(680px,92vw);position:static;left:auto;top:auto;align-self:center;margin:0;gap:8px;} .dsh-lb-flash-workspace .dsh-lb-flash-side .dsh-lb-flash-grades{flex-direction:row;flex-wrap:nowrap;gap:8px;width:100%;} .dsh-lb-flash-workspace .dsh-lb-flash-side .dsh-lb-flash-grades .dsh-lb-btn{flex:1 1 0;min-width:0;width:auto;min-height:40px;padding:0 12px;font-size:14px;} .dsh-lb-flash-workspace .dsh-lb-flash-side .dsh-lb-flash-undo{width:100%;min-height:32px;padding:0 12px;font-size:12px;} .dsh-lb-flash-workspace .dsh-lb-flash-notes{order:4;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--again{border-color:rgba(196,154,146,.65);background:rgba(196,154,146,.24);color:#f0e8e9;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--hard{border-color:rgba(192,176,131,.65);background:rgba(192,176,131,.24);color:#f0e8e9;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--good{border-color:rgba(166,184,154,.65);background:rgba(166,184,154,.24);color:#f0e8e9;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--easy{border-color:rgba(159,176,191,.65);background:rgba(159,176,191,.24);color:#f0e8e9;}',
       '/* grades sit to the right, four buttons together match the card height */ .dsh-lb-flash-workspace .dsh-lb-flash-main{flex-direction:row;align-items:center;gap:18px;} .dsh-lb-flash-workspace .dsh-lb-flash-column{display:flex;flex-direction:column;gap:12px;} .dsh-lb-flash-workspace .dsh-lb-flash-notes{order:initial;} .dsh-lb-flash-workspace .dsh-lb-flash-side{order:initial;width:160px;height:min(390px,52vh);align-self:center;position:relative;left:auto;top:auto;margin:0;gap:8px;} .dsh-lb-flash-workspace .dsh-lb-flash-side .dsh-lb-flash-grades{display:flex;flex-direction:column;flex:1;gap:8px;width:100%;height:100%;} .dsh-lb-flash-workspace .dsh-lb-flash-side .dsh-lb-flash-grades .dsh-lb-btn{flex:1 1 0;min-height:0;width:100%;padding:0 12px;font-size:14px;} .dsh-lb-flash-workspace .dsh-lb-flash-face{background:var(--dsw-alias-bg-layer-1);} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--again{border-color:rgba(196,154,146,.55);background:#3a2a2c;color:#f0e8e9;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--hard{border-color:rgba(192,176,131,.55);background:#3a3427;color:#f0e8e9;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--good{border-color:rgba(166,184,154,.55);background:#2a352d;color:#f0e8e9;} .dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade--easy{border-color:rgba(159,176,191,.55);background:#29323b;color:#f0e8e9;} .dsh-lb-flash-notes .dsh-lb-flash-undo--inline{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:18px;cursor:pointer;} .dsh-lb-flash-notes .dsh-lb-flash-undo--inline:disabled{opacity:.4;cursor:not-allowed;} .dsh-lb-flash-notes .dsh-lb-flash-delete{margin-left:0;}',
-      '/* compact flat home hero; CTA on the right */ .dsh-lb-home-hero{min-height:132px;padding:18px 20px;gap:5px;background:var(--dsw-alias-bg-layer-1);} .dsh-lb-home-hero::after{display:none;} .dsh-lb-home-hero:has(.dsh-lb-home-hero-action){padding-right:132px;} .dsh-lb-home-hero h2{font-size:24px;line-height:32px;font-weight:600;} .dsh-lb-home-hero-sub{font-size:13px;line-height:20px;} .dsh-lb-home-kicker{font-size:11px;line-height:16px;} .dsh-lb-home-hero-action{position:absolute;right:20px;top:50%;transform:translateY(-50%);height:34px;padding:0 14px;margin:0;font-size:12px;} .dsh-lb-home-card{min-height:100px;background:var(--dsw-alias-bg-layer-1);} .dsh-lb-home-card-name{font-size:18px;line-height:26px;} @media (max-width:720px){.dsh-lb-home-hero:has(.dsh-lb-home-hero-action){padding-right:20px;} .dsh-lb-home-hero-action{position:static;transform:none;margin-top:8px;}}',
       '.dsh-lb-flash-workspace .dsh-lb-flash-column{margin-right:0;}',
       '.dsh-lb-progress-next{background:var(--dsw-alias-bg-layer-1);} .dsh-lb-progress-next-icon{background:rgba(216,167,181,.18);} .dsh-lb-library-browser,.dsh-lb-library-preview{background:var(--dsw-alias-bg-layer-1);}',
       '.dsh-lb-flash-workspace .dsh-lb-flash-side:empty{display:flex;}',

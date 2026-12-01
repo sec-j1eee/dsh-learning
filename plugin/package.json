@@ -1,14 +1,14 @@
 {
   "name": "dsh-learning-board",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test test/tool.test.mjs test/layout.test.mjs test/client-parse.test.mjs test/document-extract.test.mjs",
     "test:all": "npm test && npm run test:layout && npm run test:native",
+    "build:client": "node scripts/build-client.mjs",
     "test:layout": "playwright test test/layout.playwright.spec.mjs",
-    "test:native": "node --test test/native-check.test.mjs",
-    "build:client": "node scripts/build-client.mjs"
+    "test:native": "node --test test/native-check.test.mjs"
   },
   "description": "学习板块：老师头像 + 多位老师人设 + 课程工作区 + 课堂 + 复习。",
   "license": "MIT",
@@ -29,8 +29,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "assets/**",
-    "README.md"
+    "assets/**"
   ],
   "dsh": {
     "bundle": {

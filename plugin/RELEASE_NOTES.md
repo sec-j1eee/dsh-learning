@@ -1,5 +1,10 @@
 # 学习板块 1.2.0
 
+## 1.2.1
+
+- 移除首页「继续学习」大卡及其文案/CSS；
+- 保留课程卡片、概览统计和最近会话。
+
 ## 内容与学习闭环
 
 - `learning_read` 支持 Office（DOCX/PPTX/DOC/PPT），统一走 `officeKit.convertTo(txt)`；
