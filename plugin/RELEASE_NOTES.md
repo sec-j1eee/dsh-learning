@@ -30,7 +30,7 @@
 
 ## 工程
 
-- `src/format.js` + `scripts/build-client.mjs`：源文件拆分并生成单一 ModuleLoader bundle；
+- `src/format.js` + `src/library-tree.js` + `scripts/build-client.mjs`：源文件拆分并生成单一 ModuleLoader bundle；
 - `test:all` = Node + Playwright + native-check；
 - CI 使用 Playwright chromium；
 - Node 13 条、native 1 条、Playwright 2 条测试。
