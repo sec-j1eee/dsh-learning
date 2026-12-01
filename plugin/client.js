@@ -677,6 +677,8 @@ window.__ModuleLoader__.load({
       libraryOverviewPhase: '阶段：{phase}',
       libraryOverviewUnlocated: '未定位到原文',
       libraryFocusLocation: '定位：{location}',
+      libraryOverviewCoverage: '覆盖：已讲 {explained}/{total} · 待补 {needs}',
+      libraryOverviewStale: '资料已变化，概述可能过期，建议重新生成',
       libraryPreviewHint: '从左侧选择一份资料查看。',
       libraryPreviewLoading: '读取资料…',
       libraryPreviewFailed: '读取失败：{message}',
@@ -1299,6 +1301,8 @@ window.__ModuleLoader__.load({
       libraryOverviewPhase: 'Phase: {phase}',
       libraryOverviewUnlocated: 'No source location returned',
       libraryFocusLocation: 'Location: {location}',
+      libraryOverviewCoverage: 'Coverage: {explained}/{total} explained · {needs} to review',
+      libraryOverviewStale: 'Material changed; regenerate this overview',
       libraryPreviewHint: 'Pick a resource on the left to preview it.',
       libraryPreviewLoading: 'Reading…',
       libraryPreviewFailed: 'Could not read: {message}',
@@ -9611,7 +9615,7 @@ window.__ModuleLoader__.load({
     }
 
     function CourseLibraryTab(props) {
-      const { teacher, t, library, focusRequest, selectedFiles, onSelectionChange, onUseFiles, onRefresh, onOpenWorkspace, onFocusHandled } = props
+      const { teacher, t, library, coverage, focusRequest, selectedFiles, onSelectionChange, onUseFiles, onRefresh, onOpenWorkspace, onFocusHandled } = props
       const roots = asArray(teacher.roots)
       const [query, setQuery] = useState('')
       const [preview, setPreview] = useState(null)
@@ -9918,6 +9922,11 @@ window.__ModuleLoader__.load({
         if (preview === null) return h('div', { className: 'dsh-lb-library-preview-empty' }, t('libraryOverviewHint'))
         const summary = currentSourceSummary
         const rangeDisabled = !/\.pdf$/i.test(preview.entry.path)
+        const sourceCoverage = Object.values(coverage === null || coverage === undefined ? {} : coverage)
+          .find((item) => item !== null && typeof item === 'object' && item.path === preview.entry.path) || null
+        const stale = summary !== null && sourceCoverage !== null
+          && asText(summary.version) !== '' && asText(sourceCoverage.version) !== ''
+          && summary.version !== sourceCoverage.version
         return h('div', { className: 'dsh-lb-library-overview' },
           h('div', { className: 'dsh-lb-library-overview-head' },
             h('div', null,
@@ -9955,6 +9964,15 @@ window.__ModuleLoader__.load({
                   asText(summary.model && summary.model.model) === '' ? '' : asText(summary.model.model) + ' · ',
                   asText(summary.range) === '' ? t('libraryOverviewFull') : summary.range,
                   asText(summary.at) === '' ? '' : ' · ' + (formatRelative(summary.at, t) || '')),
+                sourceCoverage === null
+                  ? null
+                  : h('div', { className: 'dsh-lb-library-overview-coverage' },
+                      t('libraryOverviewCoverage', {
+                        explained: asArray(sourceCoverage.explained).length,
+                        total: Number.isFinite(sourceCoverage.total) ? sourceCoverage.total : 0,
+                        needs: asArray(sourceCoverage.needsReview).length,
+                      })),
+                stale ? h('div', { className: 'dsh-lb-library-overview-stale' }, t('libraryOverviewStale')) : null,
                 asText(summary.summary) === '' ? null : h('p', { className: 'dsh-lb-overview-summary' }, summary.summary),
                 asArray(summary.sections).map((section, index) => h('div', { key: index, className: 'dsh-lb-library-overview-section' },
                   h('h5', null, asText(section.heading)),
@@ -11494,6 +11512,7 @@ window.__ModuleLoader__.load({
           teacher,
           t,
           library,
+          coverage,
           focusRequest: libraryFocus,
           onFocusHandled: () => setLibraryFocus(null),
           selectedFiles: studyFiles,
@@ -13327,6 +13346,8 @@ window.__ModuleLoader__.load({
       '.dsh-lb-library-overview-head h4{margin:0;font-size:15px;line-height:22px;overflow-wrap:anywhere;}',
       '.dsh-lb-library-overview-actions{display:flex;gap:6px;flex:none;}',
       '.dsh-lb-library-overview-meta{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-lb-library-overview-coverage{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-lb-library-overview-stale{font-size:11px;line-height:16px;color:var(--dsw-alias-state-warning-primary, #d6a84b);}',
       '.dsh-lb-library-overview-range{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-lb-library-overview-range input{box-sizing:border-box;flex:1;max-width:220px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:5px 7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;}',
       '.dsh-lb-library-overview-range input:disabled{opacity:.55;cursor:not-allowed;}',

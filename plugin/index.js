@@ -961,8 +961,12 @@ async function readCoverage(workspace) {
   return { sources, rev: storedRevision(value), file, repaired: null }
 }
 
-async function writeCoverage(workspace, sources, rev) {
+async function writeCoverage(workspace, sources, rev, expectedRev) {
   await fs.mkdir(archiveDirectory(workspace), { recursive: true })
+  if (expectedRev !== undefined) {
+    const current = await readCoverage(workspace)
+    if (current.rev !== expectedRev) throw new RequestError(409, '资料覆盖已被其他操作更新，请重试')
+  }
   const file = coverageFile(workspace)
   const trimmed = {}
   for (const [id, source] of Object.entries(sources).slice(-COVERAGE_SOURCE_MAX)) {
@@ -2568,6 +2572,7 @@ async function handleRequest(request, response, ctx) {
       sourceId,
       path: requestedPath,
       canonicalPath: sourceFile.path,
+      version: sourceFile.version,
       title: asText(body.title).trim().slice(0, 200),
       summary: asText(body.summary).trim().slice(0, 4000),
       sections: asArray(body.sections).filter((section) => section !== null && typeof section === 'object').slice(0, 20),
@@ -3335,7 +3340,7 @@ export function apply(ctx) {
             }
             source.explained = Array.from(explained)
             source.needsReview = Array.from(needs)
-            await writeCoverage(workspace, coverageRead.sources, coverageRead.rev + 1)
+            await writeCoverage(workspace, coverageRead.sources, coverageRead.rev + 1, coverageRead.rev)
           }
           coveredBlocks = requestedBlocks
           coverageSource = source
@@ -3472,7 +3477,7 @@ export function apply(ctx) {
           const sourceRecord = Object.assign(coverageProjection(model), { explained, needsReview })
           const sources = Object.assign({}, coverageRead.sources, { [model.sourceId]: sourceRecord })
           if (previous === undefined || previous.version !== model.version) {
-            await writeCoverage(workspace, sources, coverageRead.rev + 1)
+            await writeCoverage(workspace, sources, coverageRead.rev + 1, coverageRead.rev)
           }
           const coverage = {
             total: model.total,

@@ -33,6 +33,8 @@ test('learning board generation and coverage surfaces are present', () => {
     "extension === 'MD'",
     'MarkdownView, { text: asText(payload.excerpt)',
     'libraryOverviewRange',
+    'libraryOverviewCoverage',
+    'libraryOverviewStale',
     'coverageOpenSource',
     'libraryFocusLocation',
     'source-overview/save',
