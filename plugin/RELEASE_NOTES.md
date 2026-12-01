@@ -1,5 +1,9 @@
 # 学习板块 1.2.0
 
+## 1.2.5
+
+- walkthrough 注释列从固定 240px 改为 300–480px 自适应并左移，减少折行。
+
 ## 1.2.4
 
 - 修复 `learning_record` 的 answer 校验：忽略 `time-context` / `runtime-context` 等合成 user 消息，只认真实用户消息；

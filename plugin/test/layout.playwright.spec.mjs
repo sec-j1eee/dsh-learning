@@ -67,6 +67,37 @@ test('library markdown preview is readable and range input is disabled for text'
   await expect(page.locator('[role="tab"]')).toHaveCount(2)
 })
 
+function walkthroughFixture() {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const match = /const STYLES = \[([\s\S]*?)\]\.join\(''\)/.exec(source)
+  if (match === null) throw new Error('STYLES not found')
+  const styles = eval('[' + match[1] + ']').join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--dsw-alias-bg-layer-1:#1b1c20;--dsw-alias-bg-layer-2:#22242a;--dsw-alias-label-primary:#eee;--dsw-alias-label-secondary:#999;--dsw-alias-border-l1:#333;--dsw-alias-brand-primary:#7aa2ff;}
+body{margin:0;background:#0d0e11;color:#eee;font-family:system-ui,sans-serif;padding:20px;}
+${styles}
+</style></head><body>
+<div class="dsh-cr-walk"><div class="dsh-cr-walk-wide"><div class="dsh-cr-walk-grid">
+<div class="dsh-cr-walk-row"><span class="dsh-cr-walk-no">4</span><span class="dsh-cr-walk-code">void *mythread(void *arg) {</span><span class="dsh-cr-walk-note">start_routine 签名：void* 入参、void* 返回，正好匹配 create 的第 3 参数要求。</span></div>
+</div></div></div>
+</body></html>`
+}
+
+test('walkthrough notes are capped and pulled left of the far edge', async ({ page }) => {
+  await page.setContent(walkthroughFixture())
+  const row = page.locator('.dsh-cr-walk-row')
+  const note = page.locator('.dsh-cr-walk-note')
+  const code = page.locator('.dsh-cr-walk-code')
+  const rowWidth = await row.evaluate((element) => element.getBoundingClientRect().width)
+  const noteBox = await note.boundingBox()
+  const codeBox = await code.boundingBox()
+  expect(rowWidth).toBeGreaterThan(800)
+  expect(noteBox.width).toBeGreaterThanOrEqual(300)
+  expect(noteBox.width).toBeLessThanOrEqual(481)
+  expect(noteBox.x).toBeLessThan(rowWidth * 0.72)
+  expect(codeBox.width).toBeGreaterThan(300)
+})
+
 test('generation tree keeps roots expanded and subdirectories collapsed', async ({ page }) => {
   await page.setContent(fixture())
   await expect(page.locator('.dsh-lb-generate-tree-root')).toHaveCount(2)

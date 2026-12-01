@@ -36,6 +36,7 @@ test('learning board generation and coverage surfaces are present', () => {
     '/* @generated:library-tree:start */',
     'function formatBytes',
     'function buildLibraryTree',
+    'minmax(300px,480px)',
     'libraryOverviewRange',
     'libraryOverviewCoverage',
     'libraryOverviewStale',
