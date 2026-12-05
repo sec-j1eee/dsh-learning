@@ -4,16 +4,6 @@
 
 > A study-mode plugin for DeepSeek Harness: chapter-based tutoring with in-page chat, KaTeX formulas, quiz cards, code walkthroughs, sandboxed SVG/animation visuals, and progress write-back.
 
-## 截图
-
-| 学习页（课程 / 进行中 / 掌握度） | 课堂（右侧大纲 + 检查点） | 练习卡片（单选 / 判断 / 填空 / 简答） |
-|:--|:--|:--|
-| ![page](docs/page.jpg) | ![classroom](docs/classroom.jpg) | ![quiz](docs/quiz.png) |
-
-| 笔记预览（Markdown 渲染） | 侧栏入口 |
-|:--|:--|
-| ![notes](docs/notes.png) | ![sidebar](docs/sidebar.png) |
-
 ## 它解决什么问题
 
 在通用对话里学一门课，会遇到三件事：
@@ -151,7 +141,6 @@ plugin/              # 学习板块（client.js 是页面与课堂，index.js �
 preset/              # 学习模式预设
   persona/index.js   # 系统提示注入
   skills/            # learning-mode（教学法）、teaching-visual（教学可视化）
-docs/                # 截图
 examples/            # 人设与课程补充示例
 ```
 
