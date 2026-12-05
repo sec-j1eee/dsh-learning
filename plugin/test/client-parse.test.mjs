@@ -134,7 +134,7 @@ test('visual frame reads the palette from body and renders dark tokens', () => {
 
 test('opening prompt asks for the archive, not a handoff card to paste back', () => {
   const plugin = loadClient()
-  const teacher = { id: 't1', name: '专业课d老师', course: '网络安全', workspace: 'D:\\ws' }
+  const teacher = { id: 't1', name: '专业课d老师', course: '网络安全', workspace: 'X:\\ws' }
   const persona = { id: 'p1', name: '专业课d老师' }
   const archive = { points: [], weak: [] }
   const chapter = { id: 'c1', title: '第二章 计算机网络基础', units: [{ id: 'u1', title: '全章' }] }
