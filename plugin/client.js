@@ -13876,9 +13876,11 @@ window.__ModuleLoader__.load({
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'learning: dictionaries')
 
         ctx.effect(() => {
+          // Drop the stylesheet a previous mount of this same plugin left behind;
+          // matching its own id keeps a reload from stacking two copies.
           for (const stale of Array.from(document.querySelectorAll('style[data-dsh-plugin]'))) {
             const owner = stale.getAttribute('data-dsh-plugin')
-            if (owner !== null && (owner.startsWith('@dsh-local/view-') || owner === 'dsh-learning-board')) {
+            if (owner !== null && owner === 'dsh-learning-board') {
               stale.remove()
             }
           }
