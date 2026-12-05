@@ -121,6 +121,8 @@ plugin_manager action=install_bundle target=<repo>/plugin
 
 渲染成 `sandbox="allow-scripts"` 的 iframe（不给 `allow-same-origin`），宿主主题变量注入进去，高度按内容自适应，工具栏可「新窗口打开」。超过 8 KB（svg）/ 20 KB（html）、带外链、流式中或解析失败都会退回普通代码块。
 
+实现思路（判断层 / 渲染层 / 契约层）、踩过的主题坑、以及怎么把这一部分单独提取出来，见 [README-teaching-visual.md](README-teaching-visual.md)。
+
 **回写更新**（`updates/*.json`）：老师批改后写入，页面下次打开时自动合并进档案（按标题去重、按章归档），成功后才把文件移到 `updates/done/`。
 
 ## 兼容性与已知限制
