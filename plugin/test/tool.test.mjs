@@ -199,6 +199,15 @@ test('learning_record writes evidence and rejects a model-authored answer', asyn
   assert.match(read.blocks[0].location, /第一章/)
   assert.match(read.blocks[0].text, /结束时间/)
 
+  // The prompt size per read is capped: asking for more than 3 blocks must not
+  // return more than 3.
+  const capped = JSON.parse(await tools.learning_read.definition.execute({
+    path: 'notes.md',
+    count: 99,
+  }, { agent, signal: new AbortController().signal, turn: 12 }))
+  assert.equal(capped.ok, true)
+  assert.ok(capped.blocks.length <= 3, 'count caps at 3, got ' + capped.blocks.length)
+
   const covered = JSON.parse(await registered.definition.execute({
     unitId: '全章',
     pointIds: ['知识点一'],
@@ -214,6 +223,24 @@ test('learning_record writes evidence and rejects a model-authored answer', asyn
   const evidenceAgain = JSON.parse(readFileSync(join(workspace, '学习档案', 'evidence.json'), 'utf8'))
   assert.equal(evidenceAgain.records.length, 2)
   assert.deepEqual(evidenceAgain.records[1].blockIds, [read.blocks[0].id])
+  assert.deepEqual(covered.points, ['知识点一'])
+  assert.deepEqual(covered.unmatchedPoints, [])
+
+  // A topic the archive has no row for yet keeps its title instead of failing
+  // the call: the mastery sync creates the row later and the two can be joined.
+  const pending = JSON.parse(await registered.definition.execute({
+    unitId: '全章',
+    pointIds: ['知识点一', '还没建档的知识点'],
+    kind: 'explained',
+    note: '补测：档案里还不存在的知识点按标题记录。',
+  }, { agent, signal: new AbortController().signal, turn: 9 }))
+  assert.equal(pending.ok, true)
+  assert.deepEqual(pending.points, ['知识点一', '还没建档的知识点'])
+  assert.deepEqual(pending.unmatchedPoints, ['还没建档的知识点'])
+  const evidencePending = JSON.parse(readFileSync(join(workspace, '学习档案', 'evidence.json'), 'utf8'))
+  assert.equal(evidencePending.records.length, 3)
+  assert.deepEqual(evidencePending.records[2].pointIds, ['pt1'])
+  assert.deepEqual(evidencePending.records[2].pointTitles, ['知识点一', '还没建档的知识点'])
 
   await assert.rejects(
     () => registered.definition.execute({
@@ -251,6 +278,14 @@ test('learning_record writes evidence and rejects a model-authored answer', asyn
       Promise.resolve(route.handler(request, response)).catch(reject)
     })
   }
+
+  const evidenceRoute = await callRoute('/evidence?workspace=' + encodeURIComponent(workspace), null, 'GET')
+  assert.equal(evidenceRoute.status, 200)
+  const evidencePayload = JSON.parse(evidenceRoute.body)
+  assert.ok(evidencePayload.ok === true)
+  assert.equal(evidencePayload.records.length, 3)
+  assert.deepEqual(evidencePayload.records[0].pointTitles, ['知识点一'])
+  assert.deepEqual(evidencePayload.records[2].pointTitles, ['知识点一', '还没建档的知识点'])
 
   const generatedResponse = await callRoute('/generate', {
     workspace,

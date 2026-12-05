@@ -1,6 +1,6 @@
 {
   "name": "dsh-learning-board",
-  "version": "1.2.5",
+  "version": "1.2.11",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "test:layout": "playwright test test/layout.playwright.spec.mjs",
     "test:native": "node --test test/native-check.test.mjs"
   },
-  "description": "学习板块：老师头像 + 多位老师人设 + 课程工作区 + 课堂 + 复习。",
+  "description": "学习板块：把 DSH 变成一位按章教学、批改回写、卡片练习的私人课程老师（多课程、可编辑人设、右侧大纲、教学可视化）。",
   "license": "MIT",
   "engines": {
     "dsh": "^0.2.3-alpha.2"
@@ -29,7 +29,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "assets/**"
+    "assets/**",
+    "README.md",
+    "RELEASE_NOTES.md"
   ],
   "dsh": {
     "bundle": {

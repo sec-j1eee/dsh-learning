@@ -1478,7 +1478,7 @@ function selectBlocks(model, explained, options) {
   let chars = 0
   for (const block of blocks) {
     if (covered.has(block.id)) continue
-    if (selected.length >= Math.max(1, Math.min(4, Number(options.count) || 3))) break
+    if (selected.length >= Math.max(1, Math.min(3, Number(options.count) || 2))) break
     const length = block.text === undefined ? 0 : block.text.length
     if (selected.length > 0 && chars + length > READ_BLOCK_CHAR_MAX) break
     selected.push(block)
@@ -2057,6 +2057,20 @@ function findArchiveUnitByRef(archive, value) {
   if (exact !== undefined) return exact
   const needle = target.replace(/\s+/g, '')
   return rows.find((row) => asText(row.unit.title).replace(/\s+/g, '').includes(needle)) || null
+}
+
+/** One knowledge point by id, exact title, or a whitespace-insensitive title match. */
+function findArchivePointByRef(points, value) {
+  const target = asText(value).trim()
+  if (target === '') return undefined
+  const rows = asArray(points).filter((point) => point !== null && typeof point === 'object')
+  const byId = rows.find((point) => asText(point.id) === target)
+  if (byId !== undefined) return byId
+  const exact = rows.find((point) => asText(point.title).trim() === target)
+  if (exact !== undefined) return exact
+  const needle = target.replace(/\s+/g, '')
+  if (needle === '') return undefined
+  return rows.find((point) => asText(point.title).replace(/\s+/g, '').includes(needle))
 }
 
 /** The unit this Session belongs to, or the latest active unit as a fallback. */
@@ -3028,9 +3042,21 @@ async function handleRequest(request, response, ctx) {
   if (route === '/evidence' && method === 'GET') {
     const workspace = await workspaceDirectory(url.searchParams.get('workspace'))
     const read = await readEvidence(workspace)
+    // Old records only carry ids; resolve them against the archive so every row
+    // can say which knowledge points it covers.
+    const archiveRead = await readArchive(workspace)
+    const points = archiveRead.archive === null ? [] : asArray(archiveRead.archive.points)
+    const titlesById = new Map(points.map((point) => [asText(point.id), asText(point.title)]))
+    const records = read.records.slice(-50).map((record) => {
+      const stored = asArray(record.pointTitles).filter((title) => typeof title === 'string' && title.trim() !== '')
+      const titles = stored.length === 0
+        ? asArray(record.pointIds).map((id) => titlesById.get(asText(id))).filter((title) => title !== undefined && title !== '')
+        : stored
+      return Object.assign({}, record, { pointTitles: titles })
+    })
     sendJson(response, 200, {
       ok: true,
-      records: read.records.slice(-50),
+      records,
       rev: read.rev,
       repaired: read.repaired,
     })
@@ -3268,7 +3294,7 @@ export function apply(ctx) {
           pointIds: {
             type: 'array',
             items: { type: 'string' },
-            description: '知识点 id 或标题；标题会回退匹配。可省略表示单元级记录。',
+            description: '本轮讲解/检查到的知识点 id 或标题（标题会回退匹配）。explained 和 check 应尽量提供；档案里还没有的知识点按标题记录，等掌握度写入时再对上。整段单元级概述才可省略。',
           },
           packetId: { type: 'string', description: 'learning_read 返回的凭据；记录原文覆盖时必须提供。' },
           blockIds: {
@@ -3323,18 +3349,20 @@ export function apply(ctx) {
         const pointRefs = asArray(args.pointIds).map((id) => asText(id).trim()).filter((id) => id !== '').slice(0, 20)
         const points = asArray(archive.points)
         const pointIds = []
+        const pointTitles = []
+        const unmatchedPoints = []
         for (const reference of pointRefs) {
-          const point = points.find((item) => item.id === reference)
-            || points.find((item) => asText(item.title).trim() === reference)
-            || points.find((item) => asText(item.title).replace(/\s+/g, '').includes(reference.replace(/\s+/g, '')))
-          if (point === undefined) {
-            throw new Error('pointId 不存在：' + reference
-              + '；可用知识点：' + points.map((item) => item.title).slice(0, 20).join('、'))
-          }
-          if (point.unitId !== undefined && point.unitId !== null && point.unitId !== row.unit.id) {
-            throw new Error('pointId 不属于当前单元：' + reference)
+          const point = findArchivePointByRef(points, reference)
+          if (point === undefined || (point.unitId !== null && point.unitId !== undefined && point.unitId !== row.unit.id)) {
+            // A first-round topic has no archive row yet, and a ref that belongs to
+            // another unit must not be linked here. Keep the title so the evidence
+            // still says what was taught; the mastery sync creates the row later.
+            if (!unmatchedPoints.includes(reference)) unmatchedPoints.push(reference)
+            if (!pointTitles.includes(reference)) pointTitles.push(reference)
+            continue
           }
           if (!pointIds.includes(point.id)) pointIds.push(point.id)
+          if (!pointTitles.includes(point.title) && pointTitles.indexOf(reference) === -1) pointTitles.push(point.title)
         }
         const packetId = asText(args.packetId).trim()
         const blockRefs = asArray(args.blockIds).map((id) => asText(id).trim()).filter((id) => id !== '').slice(0, 20)
@@ -3407,6 +3435,7 @@ export function apply(ctx) {
           unitId: row.unit.id,
           unitTitle: row.unit.title,
           pointIds,
+          pointTitles,
           packetId: packetId === '' ? null : packetId,
           sourceId: coverageSource === null ? null : coverageSource.sourceId,
           sourceTitle: coverageSource === null ? null : coverageSource.title,
@@ -3451,6 +3480,8 @@ export function apply(ctx) {
           kind,
           at,
           count: records.length,
+          points: pointTitles,
+          unmatchedPoints,
           sourceId: record.sourceId,
           blocks: record.blockIds.length,
           locations: record.locations,
@@ -3478,7 +3509,7 @@ export function apply(ctx) {
             outline: { type: 'boolean', description: '只返回目录/小节/页数，不生成阅读凭据。' },
             section: { type: 'string', description: '文本资料的小节标题（或标题的一部分）；用于跳转或回查。' },
             page: { type: 'integer', description: 'PDF 起始页；省略时从最早未讲页开始。' },
-            count: { type: 'integer', description: '本轮最多读取的块/页数，默认 3，最多 4。' },
+            count: { type: 'integer', description: '本轮最多读取的块/页数，默认 2，最多 3；内容密集时传 1。' },
           },
           required: ['path'],
           additionalProperties: false,
@@ -3526,7 +3557,7 @@ export function apply(ctx) {
               coverage,
             })
           }
-          const count = Math.max(1, Math.min(4, Number.isInteger(args.count) ? args.count : 3))
+          const count = Math.max(1, Math.min(3, Number.isInteger(args.count) ? args.count : 2))
           let blocks = []
           const visualGaps = []
           const requiresImage = []

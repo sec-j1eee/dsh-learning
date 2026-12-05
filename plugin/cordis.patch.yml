@@ -1,5 +1,5 @@
-# One bundle row: a Web-only plugin. The Host half registers nothing; the browser
-# half adds the left-sidebar 「学习」 entry and its main-area page.
+# One bundle row: a Web-only plugin. The Host half registers the learning data
+# routes; the browser half adds the left-sidebar 「学习」 entry and its page.
 - insert:
     - id: 'dsh-learning-board:learning'
       name: 'dsh-learning-board'

@@ -1,5 +1,57 @@
 # 学习板块 1.2.0
 
+## 1.2.11
+
+- 修 `--accent` 取色：原来映射到 `--dsw-alias-brand-primary`，而它在 DSH 调色板里是**中性墨色**
+  （浅色 #0f1115 / 深色 #f9fafb），所以"高亮"画出来是白色，和老师写的"蓝色那段"对不上；
+  改映射到 `--dsw-alias-state-business-primary`（浅色 #4176E6 / 深色 #7AAAFF，真正的蓝）；
+- `--line` 从 `border-l1`（4–6% 透明，深色下几乎看不见）改到 `border-l3`（12–16%）；
+- 新增别名变量 `--text` / `--border` / `--bg` / `--primary`（以及 `--danger` / `--warn` / `--ok`），
+  避免模型猜错变量名时静默回退到硬编码灰、导致图不跟主题；
+- skill 侧：变量表列出每个变量的真实颜色；读图指令要求用结构词指代元素（"实线框那段"），
+  不只用颜色；自检加两条（结构词、只用户文档列出的变量名）。
+
+## 1.2.10
+
+- `learning_read` 单次读取量收紧：`count` 默认 3 → **2**，上限 4 → **3**，文本块同规则；
+  参数说明改成「默认 2，最多 3；内容密集时传 1」；
+- `learning-mode/references/materials.md` 同步：相邻 1–2 页一轮讲，讲完再读下一页段；
+- 测试补一条：`count: 99` 时返回不超过 3 块。
+
+## 1.2.9
+
+- `learning_record` 记录知识点：`pointIds` 改成宽松解析，档案里还没建的知识点按标题记进 `pointTitles`，不再整条报错；解析到的写进 `pointIds`，对不上的进 `unmatchedPoints` 返回给老师；
+- `/evidence` 返回时按 `pointIds` 反查标题，老记录也能显示知识点；
+- 进度页「老师记录」每行显示知识点（最多 3 个）；
+- 系统提示的「最近证据」加「知识点：…」；
+- `ARCHIVE_PROTOCOL` 第 7 条、base.md 第七节第 4 条要求讲解/批改时带 `pointIds`；
+- 测试：`learning_record` 的未知知识点不报错、`pointTitles` 落盘、`/evidence` 反查、persona 证据行。
+
+## 1.2.8
+
+- 修正开场指令里过时的一句：原来要求「每个阶段结束输出《学习进度交接卡》，我会把它贴回「学习」页的笔记」，现在改为直接落盘学习档案（updates JSON + 章节笔记），并明确不要在回复里输出交接卡；
+- `SEED_PERSONA`（新建课程的默认人设）同步去掉交接卡说法；
+- 点课堂顶部「离开」时改为先刷新再回学习页，避免老师刚写的 updates / 笔记看不到；
+- 新增单测：开场指令不得出现「贴回」，且要包含 updates JSON 与笔记；主线 / 复习 / 断点续讲三种分支都覆盖。
+
+## 1.2.7
+
+- 修主题取色：ui-theme 把调色板放在 `body` 上（`data-ds-dark-theme` 标记深色），之前读 `documentElement` 拿不到值，落到浅色兜底，所以深色主题下画出白底图；
+- 卡片和 iframe 画布统一用 `--dsw-alias-bg-layer-1` 实色，跟聊天背景属于同一层，不再出现灰色玻璃块；
+- 方框底色改用 `--dsw-alias-bg-layer-2`，与画布拉开一层；高亮底色从 16% 提到 22%，深色下能看出来；
+- 高度上报增加 400ms 重试，并忽略小于 120px 的早期测量（避免渲染前把卡片压到 200px）；
+- 新增单测：给 `body` 挂 `data-ds-dark-theme` + 调色板，断言生成的文档带 `color-scheme:dark`、`--fg`、`--canvas`、`--surface`；
+- 教学可视化 skill 侧同步补版式预算（见 `skills/teaching-visual/references/svg.md` 第七节）。
+
+## 1.2.6
+
+- 新增 `visual` 围栏：把模型产出的 SVG 静态图 / HTML 动画渲染成沙箱 iframe，样式跟随主题，高度按内容自适应；
+- 围栏正文是裸源码（不是 JSON），info string 取 `svg` / `html`，可带 `h=<px>`；
+- 超限、外链、空内容、流式中一律退回普通代码块；完整 HTML 文档按固定高度渲染；
+- 工具栏显示类型并提供「新窗口打开」；学习板块自己的 Markdown 预览（笔记/资料）也认这个围栏；
+- 沙箱 `allow-scripts` 不给 `allow-same-origin`，模型产出的脚本碰不到 App 的 DOM 和存储；
+- 测试：`parseVisual` / `buildVisualDoc` / 沙箱属性 / 流式降级，以及 Playwright 下的卡片与 iframe 布局。
+
 ## 1.2.5
 
 - walkthrough 注释列从固定 240px 改为 300–480px 自适应并左移，减少折行。

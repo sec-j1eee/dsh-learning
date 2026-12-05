@@ -53,6 +53,11 @@ test('learning board generation and coverage surfaces are present', () => {
     'coverageStats',
     'BareQuizAction',
     'quizRepairAction',
+    'function VisualFrame',
+    'function VisualFence',
+    'learning-native-visual',
+    'allow-scripts',
+    'dsh-cr-visual',
   ]) {
     assert.ok(source.includes(marker), 'missing client marker: ' + marker)
   }
@@ -72,6 +77,9 @@ test('learning board English and Chinese have the new generation keys', () => {
     'progressCoverage',
     'progressEvidence',
     'actionExportCsv',
+    'visualKindSvg',
+    'visualKindHtml',
+    'visualOpen',
   ]) {
     assert.ok(zh.has(key), 'zh missing ' + key)
     assert.ok(en.has(key), 'en missing ' + key)

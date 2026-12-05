@@ -114,3 +114,58 @@ test('generation tree keeps roots expanded and subdirectories collapsed', async 
   const width = await page.locator('.dsh-lb-generate').evaluate((element) => element.getBoundingClientRect().width)
   expect(width).toBeLessThanOrEqual(720)
 })
+
+function visualFixture() {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const match = /const STYLES = \[([\s\S]*?)\]\.join\(''\)/.exec(source)
+  if (match === null) throw new Error('STYLES not found')
+  const styles = eval('[' + match[1] + ']').join('')
+  const svg = '<svg viewBox="0 0 760 400" role="img" aria-label="两级页表">'
+    + '<rect x="40" y="120" width="200" height="120" rx="6" fill="#ffffff" stroke="#cbd5e1"/>'
+    + '<text x="60" y="150" font-size="14" font-family="sans-serif" fill="#1f2937">页目录表</text>'
+    + '</svg>'
+  const doc = '<!doctype html><html><head><meta charset="utf-8"><style>'
+    + ':root{--fg:#1f2937;--muted:#6b7280;--line:#cbd5e1;--surface:#fff;--accent:#2563eb}'
+    + 'html,body{margin:0;padding:0;background:transparent}'
+    + 'svg{max-width:100%;height:auto;display:block}'
+    + '</style></head><body>' + svg + '</body></html>'
+  const attr = doc.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--dsw-alias-bg-layer-1:#1b1c20;--dsw-alias-bg-layer-2:#22242a;--dsw-alias-label-primary:#eee;--dsw-alias-label-secondary:#999;--dsw-alias-label-tertiary:#777;--dsw-alias-border-l1:#333;--dsw-alias-border-l2:#444;--dsw-alias-brand-primary:#7aa2ff;}
+body{margin:0;background:#0d0e11;color:#eee;font-family:system-ui,sans-serif;padding:20px;}
+${styles}
+</style></head><body>
+<div style="width:760px;max-width:100%;">
+  <figure class="dsh-cr-visual">
+    <iframe class="dsh-cr-visual-frame" title="结构示意图" sandbox="allow-scripts" style="height:360px" srcdoc="${attr}"></iframe>
+    <div class="dsh-cr-visual-bar"><span class="dsh-cr-visual-chip">结构示意图</span><button type="button" class="dsh-cr-visual-open">新窗口打开</button></div>
+  </figure>
+</div>
+</body></html>`
+}
+
+test('visual frame is a sandboxed, height-controlled card inside the reading column', async ({ page }) => {
+  // A real http origin: a sandboxed srcdoc iframe inside a setContent page
+  // (about:blank + document.write) kills this Chrome renderer, while the same
+  // frame on a served page renders normally.
+  await page.route('http://visual.test/**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'text/html; charset=utf-8',
+    body: visualFixture(),
+  }))
+  await page.goto('http://visual.test/fixture')
+  const card = page.locator('.dsh-cr-visual')
+  const box = await card.boundingBox()
+  expect(box.width).toBeLessThanOrEqual(760)
+  const frameElement = page.locator('iframe.dsh-cr-visual-frame')
+  await expect(frameElement).toHaveAttribute('sandbox', 'allow-scripts')
+  const frameBox = await frameElement.boundingBox()
+  expect(Math.round(frameBox.height)).toBe(360)
+  const frame = page.frameLocator('iframe.dsh-cr-visual-frame')
+  await expect(frame.locator('svg')).toBeVisible()
+  const svgBox = await frame.locator('svg').boundingBox()
+  expect(svgBox.width).toBeLessThanOrEqual(frameBox.width + 1)
+  await expect(page.locator('.dsh-cr-visual-chip')).toHaveText('结构示意图')
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})

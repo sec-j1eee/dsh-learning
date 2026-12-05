@@ -14,7 +14,7 @@
       config:
         id: learning
         name: 学习模式
-        description: 用 persona.md 作为仅对本预设会话生效的全局人设；按知识单元推进，练习用 quiz / walkthrough 卡片。
+        description: 三层人设：通用教学规范（base.md）＋老师人设（personas/<id>.md）＋课程补充设定；按知识单元推进，练习用 quiz / walkthrough 卡片。
         order: 10
         plugins:
           - id: learning-persona
@@ -48,6 +48,7 @@
             config:
               customSkillDirs:
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-learning-mode/package.json')), 'skills')
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal

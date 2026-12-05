@@ -17,7 +17,7 @@
  * builds; it never writes inside a library root.
  */
 window.__ModuleLoader__.load({
-  id: '@dsh-local/view-learning-v9',
+  id: 'dsh-learning-board',
   factory(require) {
     'use strict'
 
@@ -101,7 +101,7 @@ window.__ModuleLoader__.load({
       const element = document.createElement('link')
       element.rel = 'stylesheet'
       element.href = KATEX_CSS_URL
-      element.setAttribute('data-dsh-plugin', '@dsh-local/view-learning-v9')
+      element.setAttribute('data-dsh-plugin', 'dsh-learning-board')
       document.head.appendChild(element)
       katexCssElement = element
     }
@@ -424,8 +424,8 @@ window.__ModuleLoader__.load({
     const MAX_ROOTS = 4
 
     const SEED_PERSONA =
-      '以教材原文为教学依据；流程＝阅读分段→详细讲解（为什么需要、核心概念、算法思想、公式推导、逐行读代码、举例模拟）→即时出题 3~5 道（概念理解、代码输出、代码功能、执行过程、复杂度、算法设计、正确性证明）→逐题批改（判定、具体评价、正确思路、错误原因、薄弱点巩固）→单元笔记；一次只讲一个知识单元，等我作答批改后再继续，不一次性讲完整章；每个阶段结束输出《学习进度交接卡》。'
-    const SEED_WORKSPACE = 'D:\\04_Data\\Working\\AlgorithmDesignAndAnalysis'
+      '以教材原文为教学依据；流程＝阅读分段→详细讲解（为什么需要、核心概念、算法思想、公式推导、逐行读代码、举例模拟）→即时出题 3~5 道（概念理解、代码输出、代码功能、执行过程、复杂度、算法设计、正确性证明）→逐题批改（判定、具体评价、正确思路、错误原因、薄弱点巩固）→更新学习档案（updates JSON + 章节笔记）；一次只讲一个知识单元，等我作答批改后再继续，不一次性讲完整章。'
+    const SEED_WORKSPACE = ''
 
     // ------------------------------------------------------------------
     // Copy
@@ -449,11 +449,13 @@ window.__ModuleLoader__.load({
       actionExportCsv: '导出 CSV',
       actionGenerate: '后台生成',
       generateTitle: '后台生成',
-      generateHint: '不产生聊天；先生成预览，再保存。资料路径可留空，只用学习档案里的笔记。',      generateKindCards: '闪卡',
+      generateHint: '不产生聊天；先生成预览，再保存。资料路径可留空，只用学习档案里的笔记。',
+      generateKindCards: '闪卡',
       generateKindQuiz: '测验',
       generateQuizTitle: '测验名称',
-      generateQuizTitleHint: '留空用模型标题；生成后也能重命名',      generateSources: '资料路径（每行一个，可留空）',
-      generateSourcesHint: '例如 D:\\...\\refs\\ppt\\conc-1.pdf',
+      generateQuizTitleHint: '留空用模型标题；生成后也能重命名',
+      generateSources: '资料路径（每行一个，可留空）',
+      generateSourcesHint: '例如 <工作区>\\refs\\课件.pdf',
       generateModel: '生成模型',
       generatePriceInput: '输入单价/1M',
       generatePriceOutput: '输出单价/1M',
@@ -604,7 +606,8 @@ window.__ModuleLoader__.load({
       courseTabLibrary: '资料',
       courseTabStudy: '学习',
       courseTabReview: '复习',
-      courseTabQuiz: '测验',      quizGenerate: '生成测验',
+      courseTabQuiz: '测验',
+      quizGenerate: '生成测验',
       quizRefresh: '刷新',
       quizSelect: '选择测验',
       quizEmpty: '还没有后台测验；先生成一份，再在这里作答。',
@@ -702,7 +705,8 @@ window.__ModuleLoader__.load({
       studyStart: '开始会话',
       studyCancel: '取消',
       studyChapter: '章节',
-      chapterManage: '章节管理',      homeMyCourses: '我的课程',
+      chapterManage: '章节管理',
+      homeMyCourses: '我的课程',
       homeOverview: '学习概览',
       homeCourses: '课程',
       homeActive: '进行中',
@@ -1052,6 +1056,9 @@ window.__ModuleLoader__.load({
       crQuizShort: '写你的答案…',
       noticeSendFailed: '发送失败：{message}',
       noticeStopFailed: '停止失败：{message}',
+      visualKindSvg: '结构示意图',
+      visualKindHtml: '交互动画',
+      visualOpen: '新窗口打开',
     }
 
     const en = {
@@ -1072,11 +1079,13 @@ window.__ModuleLoader__.load({
       actionExportCsv: 'Export CSV',
       actionGenerate: 'Generate',
       generateTitle: 'Background generation',
-      generateHint: 'No chat is created. Preview first, then save. Leave source paths empty to use archive notes only.',      generateKindCards: 'Cards',
+      generateHint: 'No chat is created. Preview first, then save. Leave source paths empty to use archive notes only.',
+      generateKindCards: 'Cards',
       generateKindQuiz: 'Quiz',
       generateQuizTitle: 'Quiz name',
-      generateQuizTitleHint: 'Leave empty to use the model title; you can also rename it later',      generateSources: 'Source paths (one per line, optional)',
-      generateSourcesHint: 'e.g. D:\\...\\refs\\ppt\\conc-1.pdf',
+      generateQuizTitleHint: 'Leave empty to use the model title; you can also rename it later',
+      generateSources: 'Source paths (one per line, optional)',
+      generateSourcesHint: 'e.g. <workspace>\\refs\\slides.pdf',
       generateModel: 'Generation model',
       generatePriceInput: 'Input price / 1M',
       generatePriceOutput: 'Output price / 1M',
@@ -1227,7 +1236,8 @@ window.__ModuleLoader__.load({
       courseTabLibrary: 'Library',
       courseTabStudy: 'Study',
       courseTabReview: 'Review',
-      courseTabQuiz: 'Quiz',      quizGenerate: 'Generate quiz',
+      courseTabQuiz: 'Quiz',
+      quizGenerate: 'Generate quiz',
       quizRefresh: 'Refresh',
       quizSelect: 'Select quiz',
       quizEmpty: 'No background quiz yet. Generate one, then practice here.',
@@ -1325,7 +1335,8 @@ window.__ModuleLoader__.load({
       studyStart: 'Start session',
       studyCancel: 'Cancel',
       studyChapter: 'Chapter',
-      chapterManage: 'Chapters',      homeMyCourses: 'My courses',
+      chapterManage: 'Chapters',
+      homeMyCourses: 'My courses',
       homeOverview: 'Overview',
       homeCourses: 'Courses',
       homeActive: 'In progress',
@@ -1675,6 +1686,9 @@ window.__ModuleLoader__.load({
       crQuizShort: 'Write your answer…',
       noticeSendFailed: 'Could not send: {message}',
       noticeStopFailed: 'Could not stop: {message}',
+      visualKindSvg: 'Diagram',
+      visualKindHtml: 'Interactive',
+      visualOpen: 'Open in window',
     }
 
     // ------------------------------------------------------------------
@@ -2546,7 +2560,7 @@ window.__ModuleLoader__.load({
         lines.push('请从' + (multipleUnits ? '这一小节' : '本章') + '的开头开始，按教学流程推进；章内由你自行分成若干段讲，一次只讲一段，等我作答批改后再继续。')
       }
       lines.push('严格按系统提示中的教学规范、输出格式与 quiz / walkthrough 契约执行。')
-      lines.push('每个阶段结束输出《学习进度交接卡》，我会把它贴回「学习」页的笔记。')
+      lines.push('每段结束时按学习档案接口把成果直接落盘：updates JSON（薄弱点、掌握度、闪卡、断点）＋ 本章笔记逐节补写。不要在回复里输出交接卡或让我转贴，页面会自动同步。')
       return lines.join('\n')
     }
 
@@ -3479,7 +3493,9 @@ window.__ModuleLoader__.load({
       }
 
       function leaveNativeClassroom() {
-        if (state.classroom !== null) closeClassroom(false)
+        // Refresh on the way out so the teacher's `updates/*.json` and notes are
+        // already merged when the page comes back into view.
+        if (state.classroom !== null) closeClassroom(true)
         patch({ nativeSessionId: null })
         try {
           ctx.layout.selectPanel(PANEL_ID)
@@ -8699,6 +8715,269 @@ window.__ModuleLoader__.load({
       return h('section', { className: 'dsh-cr-walk' }, wide, narrow)
     }
 
+    /** Upper bounds for one `visual` fence; larger payloads keep their code block. */
+    const VISUAL_SVG_MAX = 8192
+    const VISUAL_HTML_MAX = 20480
+    /** Rendered height bounds for a visual frame. */
+    const VISUAL_HEIGHT_MIN = 200
+    const VISUAL_HEIGHT_MAX = 720
+
+    function clampVisualHeight(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+      return Math.min(VISUAL_HEIGHT_MAX, Math.max(VISUAL_HEIGHT_MIN, Math.round(value)))
+    }
+
+    /**
+     * One `visual` fence points at something off this machine. The frame runs
+     * model-authored markup with scripts, so anything that can phone home or
+     * run a URL scheme is refused and the fence falls back to its code block.
+     */
+    function visualHasExternalRefs(source) {
+      if (/(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\//i.test(source)) return true
+      if (/url\(\s*["']?\s*(?:https?:)?\/\//i.test(source)) return true
+      if (/<link[\s>/]/i.test(source)) return true
+      if (/@import/i.test(source)) return true
+      if (/javascript:/i.test(source)) return true
+      return false
+    }
+
+    /**
+     * Parse one `visual` fence. The info string carries the kind (`svg` or
+     * `html`) plus an optional `h=<px>`; the body is raw markup, never JSON.
+     * Unknown kinds are inferred from the body, and anything empty, oversized
+     * or externally linked returns null so the fence renders its code block.
+     */
+    function parseVisual(meta, code) {
+      const info = asText(meta).toLowerCase().split(/\s+/).filter((token) => token !== '')
+      let kind = info[0] === 'svg' || info[0] === 'html' ? info[0] : ''
+      let height = 0
+      for (const token of info.slice(1)) {
+        const match = /^h=(\d{2,4})$/.exec(token)
+        if (match !== null) height = clampVisualHeight(Number(match[1]))
+      }
+      const source = asText(code).replace(/\r\n?/g, '\n').trim()
+      if (source === '') return null
+      const full = /<!doctype|<html[\s>]/i.test(source)
+      if (kind === '') kind = full ? 'html' : (/<svg[\s>]/i.test(source) ? 'svg' : 'html')
+      if (kind === 'svg' && !/<svg[\s>]/i.test(source)) return null
+      if (source.length > (kind === 'svg' ? VISUAL_SVG_MAX : VISUAL_HTML_MAX)) return null
+      if (visualHasExternalRefs(source)) return null
+      return { kind, full, height, source }
+    }
+
+    /** Perceived brightness of a CSS color, used to pick the iframe color scheme. */
+    function visualColorLevel(value) {
+      const text = asText(value).trim()
+      let hex = ''
+      if (/^#[0-9a-f]{3}$/i.test(text)) hex = text.charAt(1) + text.charAt(1) + text.charAt(2) + text.charAt(2) + text.charAt(3) + text.charAt(3)
+      if (/^#[0-9a-f]{6}$/i.test(text)) hex = text.slice(1)
+      if (hex !== '') {
+        const red = parseInt(hex.slice(0, 2), 16)
+        const green = parseInt(hex.slice(2, 4), 16)
+        const blue = parseInt(hex.slice(4, 6), 16)
+        return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
+      }
+      const rgb = /^rgba?\(([^)]+)\)$/i.exec(text)
+      if (rgb !== null) {
+        const parts = rgb[1].split(',').map((part) => parseFloat(part))
+        if (parts.length >= 3 && parts.slice(0, 3).every((part) => Number.isFinite(part))) {
+          return (0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]) / 255
+        }
+      }
+      return 1
+    }
+
+    /**
+     * Read the host theme tokens for the frame. A srcdoc iframe has an opaque
+     * origin and inherits nothing, so the values are copied in on every render;
+     * a theme switch repaints the message and picks the new palette up.
+     *
+     * The palette lives on `body` (ui-theme puts the alias tokens there and
+     * marks dark mode with `data-ds-dark-theme`), not on the document root, so
+     * the scope and the scheme both come from the body first.
+     */
+    function visualThemeTokens() {
+      const tokens = {
+        fg: '#1f2937',
+        muted: '#6b7280',
+        line: '#cbd5e1',
+        surface: '#ffffff',
+        canvas: '#ffffff',
+        accent: '#2563eb',
+        hint: '#94a3b8',
+        scheme: 'light',
+      }
+      if (typeof document === 'undefined' || document === null) return tokens
+      const body = document.body === undefined ? null : document.body
+      const scope = body !== null ? body : document.documentElement
+      if (scope === null || scope === undefined) return tokens
+      const dark = typeof scope.hasAttribute === 'function' && scope.hasAttribute('data-ds-dark-theme')
+      if (dark) {
+        tokens.fg = '#e9e7e4'
+        tokens.muted = '#9aa0aa'
+        tokens.line = 'rgba(255,255,255,0.14)'
+        tokens.surface = '#22242a'
+        tokens.canvas = '#1b1c20'
+        tokens.hint = '#8b919c'
+        tokens.scheme = 'dark'
+      }
+      if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return tokens
+      let style = null
+      try {
+        style = window.getComputedStyle(scope)
+      } catch (error) {
+        return tokens
+      }
+      if (style === null || style === undefined || typeof style.getPropertyValue !== 'function') return tokens
+      const read = (name, fallback) => {
+        const value = asText(style.getPropertyValue(name)).trim()
+        return value === '' ? fallback : value
+      }
+      tokens.fg = read('--dsw-alias-label-primary', tokens.fg)
+      tokens.muted = read('--dsw-alias-label-secondary', tokens.muted)
+      // l1 is a hairline (4–6% alpha) and vanishes around a figure; l3 keeps a
+      // box readable without competing with the accent.
+      tokens.line = read('--dsw-alias-border-l3', read('--dsw-alias-border-l1', tokens.line))
+      tokens.surface = read('--dsw-alias-bg-layer-2', read('--dsw-alias-bg-layer-1', tokens.surface))
+      tokens.canvas = read('--dsw-alias-bg-layer-1', tokens.canvas)
+      // brand-primary is a neutral ink (#0f1115 light / #f9fafb dark), so a
+      // highlight drawn with it reads as white, not as an accent colour. The
+      // business colour is the palette's actual blue.
+      tokens.accent = read('--dsw-alias-state-business-primary', read('--dsw-alias-brand-primary', tokens.accent))
+      tokens.hint = read('--dsw-alias-label-tertiary', tokens.muted)
+      tokens.scheme = dark || visualColorLevel(tokens.canvas) < 0.5 ? 'dark' : 'light'
+      return tokens
+    }
+
+    /**
+     * Wrap model markup in the frame document: charset, theme variables, neutral
+     * base styles and the height reporter. Fragments only — a payload that is
+     * already a full document is left alone and gets a fixed height instead.
+     */
+    function buildVisualDoc(visual) {
+      if (visual.full === true) return visual.source
+      const tokens = visualThemeTokens()
+      const vars = [
+        '--fg:' + tokens.fg,
+        '--muted:' + tokens.muted,
+        '--line:' + tokens.line,
+        '--surface:' + tokens.surface,
+        '--panel:color-mix(in srgb,' + tokens.surface + ' 88%,' + tokens.fg + ' 12%)',
+        '--canvas:' + tokens.canvas,
+        '--accent:' + tokens.accent,
+        '--accent-soft:color-mix(in srgb,' + tokens.accent + ' 22%,transparent)',
+        '--hint:' + tokens.hint,
+        // Aliases for the names markup tends to guess. Without them an unknown
+        // variable silently falls back to its hardcoded value and the figure
+        // stops following the theme.
+        '--text:var(--fg)',
+        '--border:var(--line)',
+        '--bg:var(--canvas)',
+        '--primary:var(--accent)',
+        '--danger:#f87171',
+        '--warn:#fbbf24',
+        '--ok:#4ade80',
+      ].join(';')
+      const align = visual.kind === 'svg'
+        ? 'display:flex;justify-content:center;align-items:flex-start;padding:4px 0;'
+        : 'padding:2px 0;'
+      const head = '<!doctype html><html><head><meta charset="utf-8">'
+        + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<style>:root{color-scheme:' + tokens.scheme + ';' + vars + '}'
+        + 'html,body{margin:0;padding:0;background:var(--canvas);}'
+        + '*{box-sizing:border-box;}'
+        + 'body{color:var(--fg);font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;'
+        + 'font-size:14px;line-height:1.5;' + align + '}'
+        + 'svg{max-width:100%;height:auto;display:block;}'
+        + 'button{font:inherit;}'
+        + '</style></head><body>'
+      const tail = '<script>(function(){function report(){'
+        + 'var box=document.body;var h=Math.ceil(Math.max(box.scrollHeight,box.getBoundingClientRect().height));'
+        + 'if(h>0){parent.postMessage({kind:"dsh-visual-height",height:h},"*");}}'
+        + 'window.addEventListener("load",report);'
+        + 'if(window.ResizeObserver){new ResizeObserver(report).observe(document.body);}'
+        + 'setTimeout(report,0);setTimeout(report,180);setTimeout(report,400);})();</script>'
+      return head + visual.source + tail + '</body></html>'
+    }
+
+    /** Open one visual in its own window; blob URLs keep it self-contained. */
+    function openVisualWindow(visual) {
+      if (typeof window === 'undefined' || typeof window.open !== 'function') return
+      if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return
+      let url = ''
+      try {
+        url = URL.createObjectURL(new Blob([buildVisualDoc(visual)], { type: 'text/html;charset=utf-8' }))
+        window.open(url, '_blank', 'noopener')
+      } catch (error) {
+        return
+      }
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(url)
+        } catch (error) {
+          // The tab already owns the document; nothing to clean up.
+        }
+      }, 60000)
+    }
+
+    /**
+     * One teaching visual: a sandboxed frame plus a small bar. The frame keeps
+     * the opaque origin, so model markup cannot touch the app or its storage;
+     * the bar only reports the kind and offers the standalone view.
+     */
+    function VisualFrame(props) {
+      const visual = props.visual
+      const t = typeof props.t === 'function' ? props.t : (key) => key
+      const [reported, setReported] = useState(0)
+      const frameRef = useRef(null)
+      useEffect(() => {
+        function onMessage(event) {
+          const frame = frameRef.current
+          if (frame === null || frame === undefined) return
+          if (event.source !== frame.contentWindow) return
+          const data = event.data
+          if (data === null || typeof data !== 'object') return
+          if (data.kind !== 'dsh-visual-height') return
+          const raw = Number(data.height)
+          // A frame that reports while it is still laying out can measure well
+          // under the real height; keep the current one until it settles.
+          if (!Number.isFinite(raw) || raw < 120) return
+          const height = clampVisualHeight(raw)
+          if (height > 0) setReported(height)
+        }
+        window.addEventListener('message', onMessage)
+        return () => window.removeEventListener('message', onMessage)
+      }, [])
+      const body = useMemo(() => buildVisualDoc(visual), [visual])
+      const fixed = visual.height > 0 ? visual.height : (visual.full === true ? 480 : 0)
+      const height = fixed > 0 ? fixed : (reported > 0 ? reported : 360)
+      const label = visual.kind === 'svg' ? t('visualKindSvg') : t('visualKindHtml')
+      return h('figure', { className: 'dsh-cr-visual' },
+        h('iframe', {
+          ref: frameRef,
+          className: 'dsh-cr-visual-frame',
+          title: label,
+          sandbox: 'allow-scripts',
+          srcDoc: body,
+          style: { height: height + 'px' },
+        }),
+        h('div', { className: 'dsh-cr-visual-bar' },
+          h('span', { className: 'dsh-cr-visual-chip' }, label),
+          h('button', {
+            type: 'button',
+            className: 'dsh-cr-visual-open',
+            onClick: () => { openVisualWindow(visual) },
+          }, t('visualOpen'))))
+    }
+
+    /** Fence entry point; a streaming, invalid or oversized payload keeps its code block. */
+    function VisualFence(props) {
+      if (props.streaming === true) return props.children
+      const visual = parseVisual(props.meta, props.code)
+      if (visual === null) return props.children
+      return h(VisualFrame, { visual, t: props.t })
+    }
+
     function renderMarkdownBlocks(blocks, options) {
       const settings = options === undefined ? {} : options
       const headingPrefix = settings.headingPrefix
@@ -8718,6 +8997,13 @@ window.__ModuleLoader__.load({
           return h(tag, { key, id, className: 'dsh-cr-heading' }, renderInlineMarkdown(block.text, key))
         }
         if (block.kind === 'code') {
+          const fenceInfo = asText(block.language).trim().split(/\s+/).filter((token) => token !== '')
+          if (fenceInfo.length > 0 && fenceInfo[0].toLowerCase() === 'visual') {
+            const visual = parseVisual(fenceInfo.slice(1).join(' '), block.text)
+            if (visual !== null) {
+              return h(VisualFrame, { key, visual, t: settings.t })
+            }
+          }
           if (block.language === 'walkthrough') {
             const walk = parseWalkthrough(block.text)
             if (walk !== null) {
@@ -10537,10 +10823,14 @@ window.__ModuleLoader__.load({
                 bits.push(record.correct === true ? t('evidenceCorrect') : (record.correct === false ? t('evidenceWrong') : ''))
               }
               if (typeof record.assistance === 'string' && record.assistance !== 'none') bits.push(record.assistance)
+              const points = asArray(record.pointTitles)
+                .map((title) => asText(title).trim())
+                .filter((title) => title !== '')
               return h('div', { key: record.id || index, className: 'dsh-lb-progress-evidence-row' },
                 h('span', { className: 'dsh-lb-progress-evidence-main' },
                   (asText(record.unitTitle) || asText(record.unitId) || '')
-                  + (bits.filter((bit) => bit !== '').length === 0 ? '' : ' · ' + bits.filter((bit) => bit !== '').join(' · '))),
+                  + (bits.filter((bit) => bit !== '').length === 0 ? '' : ' · ' + bits.filter((bit) => bit !== '').join(' · '))
+                  + (points.length === 0 ? '' : ' · ' + points.slice(0, 3).join('、') + (points.length > 3 ? '…' : ''))),
                 h('span', { className: 'dsh-lb-progress-evidence-meta' },
                   (formatRelative(record.at, t) || '')
                   + (asText(record.note) === '' ? '' : ' · ' + asText(record.note).slice(0, 90))))
@@ -13149,7 +13439,9 @@ window.__ModuleLoader__.load({
       '.dsh-lb-generate-tips{font-size:12px;line-height:19px;}',
       '.dsh-lb-generate-raw{margin-top:2px;font-size:12px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-lb-generate-raw summary{cursor:pointer;}',
-      '.dsh-lb-quiz-page{display:flex;flex-direction:column;gap:14px;padding:16px 18px;overflow:auto;}',      '.dsh-lb-overview-summary{margin:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);}',      '.dsh-lb-quiz-repair{border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;padding:2px 6px;cursor:pointer;}',
+      '.dsh-lb-quiz-page{display:flex;flex-direction:column;gap:14px;padding:16px 18px;overflow:auto;}',
+      '.dsh-lb-overview-summary{margin:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-lb-quiz-repair{border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;padding:2px 6px;cursor:pointer;}',
       '.dsh-lb-quiz-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}',
       '.dsh-lb-quiz-head h2{margin:0;font-size:18px;}',
       '.dsh-lb-quiz-actions{display:flex;gap:8px;}',
@@ -13349,6 +13641,12 @@ window.__ModuleLoader__.load({
       '.dsh-cr-walk-narrow .dsh-cr-pre{margin:0;}',
       '.dsh-cr-walk-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;}',
       '.dsh-cr-walk-list-item{font-size:14px;line-height:1.6;}',
+      '.dsh-cr-visual{display:block;margin:4px 0 14px;padding:8px 8px 4px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);}',
+      '.dsh-cr-visual-frame{display:block;width:100%;border:0;border-radius:6px;background:transparent;}',
+      '.dsh-cr-visual-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0;}',
+      '.dsh-cr-visual-chip{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-cr-visual-open{height:22px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;cursor:pointer;}',
+      '.dsh-cr-visual-open:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);}',
       '.dsh-cr-walk-ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--dsw-alias-label-secondary);}',
       '@media (max-width:860px){.dsh-cr-walk-wide{display:none;}.dsh-cr-walk-narrow{display:flex;flex-direction:column;gap:12px;}}',
       '@media (max-width:1180px){.dsh-cr-outline{display:none;}}',
@@ -13557,6 +13855,11 @@ window.__ModuleLoader__.load({
         parseQuizBlock,
         parseMarkdown,
         BareQuizAction,
+        parseVisual,
+        buildVisualDoc,
+        VisualFrame,
+        VisualFence,
+        buildPrompt,
       },
       inject: [
         'slots',
@@ -13575,12 +13878,12 @@ window.__ModuleLoader__.load({
         ctx.effect(() => {
           for (const stale of Array.from(document.querySelectorAll('style[data-dsh-plugin]'))) {
             const owner = stale.getAttribute('data-dsh-plugin')
-            if (owner !== null && owner.startsWith('@dsh-local/view-')) {
+            if (owner !== null && (owner.startsWith('@dsh-local/view-') || owner === 'dsh-learning-board')) {
               stale.remove()
             }
           }
           const element = document.createElement('style')
-          element.setAttribute('data-dsh-plugin', '@dsh-local/view-learning-v9')
+          element.setAttribute('data-dsh-plugin', 'dsh-learning-board')
           element.textContent = STYLES
           document.head.appendChild(element)
           return () => {
@@ -13630,6 +13933,16 @@ window.__ModuleLoader__.load({
           const walk = parseWalkthrough(props.code)
           if (walk === null) return props.children
           return h(WalkthroughBlock, { walk })
+        }
+
+        function NativeVisualFence(props) {
+          return h(VisualFence, {
+            meta: props.meta,
+            code: props.code,
+            streaming: props.streaming === true,
+            children: props.children,
+            t,
+          })
         }
 
         function NativeClassroomTools(props) {
@@ -13842,6 +14155,14 @@ window.__ModuleLoader__.load({
           locale: NS,
         }, NativeWalkthroughFence)), 'learning: native walkthrough fence')
 
+        ctx.effect(() => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+          name: 'conversation.chat.markdown.fence',
+          key: 'visual',
+          id: 'learning-native-visual',
+          order: 10,
+          locale: NS,
+        }, NativeVisualFence)), 'learning: native visual fence')
+
         ctx.effect(() => ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
           name: 'conversation.chat.assistant-actions',
           id: 'learning-bare-quiz-action',
@@ -13877,3 +14198,4 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
