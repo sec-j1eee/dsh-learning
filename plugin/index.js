@@ -84,9 +84,9 @@ const PERSONA_CATALOG = [
     accent: 5,
   },
   {
-    id: 'persona-japanese',
+    id: 'persona-language',
     name: '二外',
-    tagline: '日语：从五十音到能读能听，按目标等级推进',
+    tagline: '日语 / 法语 / 德语 / 西班牙语 / 俄语 / 韩语…：学哪门由课程决定，按目标等级推进',
     accent: 2,
   },
 ]
