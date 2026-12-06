@@ -38,7 +38,7 @@ const ARCHIVE_PROTOCOL = [
   '5. 结论以实际读取到的资料与工具输出为准；没读到就直说，不得虚构课件、教材、运行结果或 flag。',
   '6. 讲完一个单元时，在同一个 updates JSON 里写 `breakpoint`：{ "chapter": "<章标题>", "unit": "<单元标题>", "text": "<下次从哪继续，具体到小节/题号>" }；不确定 chapter/unit 时可以省略，页面会写到当前单元；chapter 写错不会写入，unit 写错会按本章「全章」单元写入并提示。',
   '7. 有 `learning_record` 工具时，先用它记录本轮的讲解/检查/待补讲（unitId、pointIds、kind、assistance、question、answer、note，可带 breakpoint）；`pointIds` 写本轮讲到或考到的知识点标题，档案里还没建的知识点也照写，会按标题留下、等掌握度写入时对上；如果讲解依据来自 `learning_read` 的原文块，记录 explained/needs-review 时一并带 packetId 和 blockIds。薄弱点、掌握度、卡片和笔记仍写 updates JSON。工具记录进入学习档案，比在聊天里声称“讲过”更可靠。',
-  '8. 练习卡片必须写成 Markdown 三反引号围栏：第一行恰好是 ```quiz，第二行开始 JSON，最后一行是三个反引号；只写 `quiz` 标签或裸 JSON 不会渲染。正确开头示例：\n```quiz\n{"title":"…","questions":[{"type":"single_choice","stem":"…","options":["A","B"]}]}\n```\nwalkthrough 同理。发出回复前先看第一行是不是 ```quiz。',
+  '8. 练习卡片必须写成 Markdown 三反引号围栏：第一行恰好是 ```quiz，第二行开始 JSON，最后一行是三个反引号；只写 `quiz` 标签或裸 JSON 不会渲染。正确开头示例：\n```quiz\n{"title":"…","questions":[{"type":"single_choice","stem":"…","options":["A","B"]}]}\n```\nwalkthrough 同理（它的 `code` 一行一条语句，不要压行；伪代码用 `pseudo` 围栏）。发出回复前先看第一行是不是 ```quiz。',
   '9. 讲课件/教材前先用 `learning_read` 读取原文块（PDF 文本为空时用 `read_image` 读页图），不要只凭文件名、目录或摘要讲；读不到的页/块明确说“未读到”，讲解标来源（资料原文/教材补充/推断）。',
 ].join('\n')
 

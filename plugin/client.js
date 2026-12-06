@@ -9178,6 +9178,11 @@ window.__ModuleLoader__.load({
               })
             }
           }
+          const fenceLanguage = asText(block.language).trim().toLowerCase()
+          if (fenceLanguage === 'pseudo' || fenceLanguage === 'algorithm') {
+            return h('pre', { key, className: 'dsh-cr-pre' },
+              h('code', null, codeBlockNodes(block.text, fenceLanguage)))
+          }
           return h('pre', { key, className: 'dsh-cr-pre' }, h('code', null, block.text))
         }
         if (block.kind === 'hr') return h('hr', { key, className: 'dsh-cr-hr' })
@@ -13784,12 +13789,15 @@ window.__ModuleLoader__.load({
       '.dsh-cr-walk-wide{display:block;min-width:0;}',
       '.dsh-cr-walk-narrow{display:none;}',
       '.dsh-cr-walk-grid{display:flex;flex-direction:column;min-width:0;}',
-      '.dsh-cr-walk-row{display:grid;grid-template-columns:38px minmax(0,1.4fr) minmax(300px,480px);column-gap:14px;align-items:start;padding:1px 6px;margin:0 -6px;border-radius:6px;}',
+      '.dsh-cr-walk-row{display:grid;grid-template-columns:38px minmax(0,1.4fr) minmax(280px,460px);column-gap:18px;align-items:start;padding:1px 6px;margin:0 -6px;border-radius:6px;}',
       '.dsh-cr-walk-row:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);}',
       '.dsh-cr-walk-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary);text-align:right;user-select:none;}',
-      '.dsh-cr-walk-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;color:var(--dsw-alias-label-primary);}',
+      '.dsh-cr-walk-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;color:var(--dsw-alias-label-primary);padding-right:10px;}',
+      '.dsh-cr-pseudo{margin:4px 0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);overflow:hidden;}',
+      '.dsh-cr-pseudo-head{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
+      '.dsh-cr-pseudo-body{margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-walk-code::-webkit-scrollbar{height:0;width:0;}',
-      '.dsh-cr-walk-note{font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);}',
+      '.dsh-cr-walk-note{font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);padding-left:14px;border-left:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 55%,transparent);}',
       '.dsh-cr-walk-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);}',
       '.dsh-cr-walk-note .katex{font-size:1em;}',
       '/* light syntax tint for the walkthrough column; slightly brighter in dark mode */ .dsh-cr-tok--kw{color:#7c3aed;} .dsh-cr-tok--fn{color:#0e7490;} .dsh-cr-tok--st{color:#047857;} .dsh-cr-tok--nm{color:#b45309;} .dsh-cr-tok--cm{color:#6b7280;font-style:italic;} .dsh-cr-tok--op{color:#4b5563;} body[data-ds-dark-theme] .dsh-cr-tok--kw{color:#c4b5fd;} body[data-ds-dark-theme] .dsh-cr-tok--fn{color:#67e8f9;} body[data-ds-dark-theme] .dsh-cr-tok--st{color:#86efac;} body[data-ds-dark-theme] .dsh-cr-tok--nm{color:#fcd34d;} body[data-ds-dark-theme] .dsh-cr-tok--cm{color:#8b919c;} body[data-ds-dark-theme] .dsh-cr-tok--op{color:#9aa0aa;}',
@@ -14105,6 +14113,23 @@ window.__ModuleLoader__.load({
           })
         }
 
+        /**
+         * Pseudo-code has no grammar in the host highlighter, so an unlabelled or
+         * `pseudo` fence would render flat. This layer paints it with the same
+         * tokenizer the walkthrough uses; streaming keeps the host block so the
+         * text never flickers between two shapes.
+         */
+        function NativePseudoFence(props) {
+          if (props.streaming === true) return props.children
+          const code = asText(props.code)
+          if (code.trim() === '') return props.children
+          const label = asText(props.meta).trim() === '' ? 'pseudo' : asText(props.meta).trim()
+          return h('div', { className: 'dsh-cr-pseudo' },
+            h('div', { className: 'dsh-cr-pseudo-head' }, h('span', null, label)),
+            h('pre', { className: 'dsh-cr-pseudo-body' },
+              h('code', null, codeBlockNodes(code, label))))
+        }
+
         function NativeClassroomTools(props) {
           const sessionId = props.sessionId
           const snapshot = useNativeSnapshot()
@@ -14322,6 +14347,16 @@ window.__ModuleLoader__.load({
           order: 10,
           locale: NS,
         }, NativeVisualFence)), 'learning: native visual fence')
+
+        for (const pseudoKey of ['pseudo', 'algorithm']) {
+          ctx.effect(() => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+            name: 'conversation.chat.markdown.fence',
+            key: pseudoKey,
+            id: 'learning-native-pseudo-' + pseudoKey,
+            order: 10,
+            locale: NS,
+          }, NativePseudoFence)), 'learning: native pseudo fence ' + pseudoKey)
+        }
 
         ctx.effect(() => ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
           name: 'conversation.chat.assistant-actions',
