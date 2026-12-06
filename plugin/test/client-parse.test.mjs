@@ -56,6 +56,54 @@ test('markdown preview parser recognizes headings and lists', () => {
   assert.ok(blocks.some((block) => block.kind === 'list' && block.items.length === 2))
 })
 
+test('walkthrough code tokens highlight structure without colouring every word', () => {
+  const plugin = loadClient()
+  const tokens = plugin.__test.codeTokens('if cw > bestw then      // 叶结点', 'pseudo')
+  assert.ok(tokens.some((token) => token.cls === 'kw' && token.text === 'if'))
+  assert.ok(tokens.some((token) => token.cls === 'kw' && token.text === 'then'))
+  assert.ok(tokens.some((token) => token.cls === 'op' && token.text === '>'))
+  assert.ok(tokens.some((token) => token.cls === 'cm' && token.text.startsWith('//')))
+  // ordinary identifiers stay plain
+  assert.ok(tokens.some((token) => token.cls === 'tx' && token.text.includes('cw')))
+
+  // a string may contain the comment marker
+  const mixed = plugin.__test.codeTokens('x = "a // b"', 'cpp')
+  assert.ok(mixed.some((token) => token.cls === 'st' && token.text === '"a // b"'))
+  assert.ok(!mixed.some((token) => token.cls === 'cm'))
+
+  // python spells comments with #
+  const python = plugin.__test.codeTokens('x = 1  # note', 'python')
+  assert.ok(python.some((token) => token.cls === 'cm' && token.text.trim() === '# note'))
+  assert.ok(python.some((token) => token.cls === 'nm' && token.text === '1'))
+
+  // pseudo-code operators and calls
+  const pseudo = plugin.__test.codeTokens('bestw ← cw', 'pseudo')
+  assert.ok(pseudo.some((token) => token.cls === 'op' && token.text === '←'))
+  const call = plugin.__test.codeTokens('Backtrack(i+1)', 'pseudo')
+  assert.ok(call.some((token) => token.cls === 'fn' && token.text === 'Backtrack'))
+
+  // the rendered block carries those spans
+  const walk = plugin.__test.parseWalkthrough(JSON.stringify({
+    lang: 'pseudo',
+    code: 'if i > n then   // exit',
+    notes: [{ line: 1, text: '出口' }],
+  }))
+  const classes = []
+  const collect = (node) => {
+    if (node === null || node === undefined) return
+    if (Array.isArray(node)) {
+      for (const item of node) collect(item)
+      return
+    }
+    if (typeof node !== 'object') return
+    if (node.props !== undefined && typeof node.props.className === 'string') classes.push(node.props.className)
+    collect(node.props === undefined ? [] : node.props.children)
+  }
+  collect(plugin.__test.WalkthroughBlock({ walk }))
+  assert.ok(classes.some((name) => name.includes('dsh-cr-tok--kw')))
+  assert.ok(classes.some((name) => name.includes('dsh-cr-tok--cm')))
+})
+
 test('visual fence parses raw svg/html and refuses external or oversized payloads', () => {
   const plugin = loadClient()
   const svg = '<svg viewBox="0 0 760 400"><rect x="1" y="1" width="10" height="10"/></svg>'

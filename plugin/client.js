@@ -8677,6 +8677,158 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Words worth colouring in a teaching walkthrough. Kept deliberately short:
+     * the code column has to stay readable at 13px, so only structure words and
+     * pseudo-code verbs are highlighted, never every identifier.
+     */
+    const CODE_KEYWORDS = new Set([
+      'if', 'then', 'else', 'elseif', 'elsif', 'end', 'endif', 'for', 'to', 'downto', 'step',
+      'while', 'do', 'repeat', 'until', 'loop', 'return', 'break', 'continue', 'goto',
+      'begin', 'end', 'var', 'const', 'let', 'function', 'procedure', 'call', 'algorithm',
+      'and', 'or', 'not', 'xor', 'mod', 'div', 'in', 'is', 'of',
+      'class', 'struct', 'new', 'delete', 'switch', 'case', 'default', 'try', 'catch', 'throw',
+      'def', 'elif', 'lambda', 'pass', 'yield', 'with', 'as', 'assert', 'import', 'from', 'global',
+      'true', 'false', 'null', 'nullptr', 'nil', 'none', 'none', 'self', 'this', 'void',
+      'null', 'foreach', 'print', 'len', 'size',
+      '算法', '输入', '输出', '返回', '如果', '那么', '否则', '结束', '循环', '当', '重复',
+    ])
+
+    /** Characters that read as operators in C-like and pseudo-code alike. */
+    const CODE_OPERATORS = new Set([
+      '+', '-', '*', '/', '%', '<', '>', '=', '!', '&', '|', '^', '~', '?', ':', ';', ',', '.',
+      '(', ')', '[', ']', '{', '}', '←', '→', '↑', '↓', '≤', '≥', '≠', '≡', '∈', '∉', '∪', '∩',
+      '⊕', '⊗', '·', '×', '÷', '√', '∞', '∴', '∵',
+    ])
+
+    /** `#` starts a comment only for the languages that spell it that way. */
+    function codeCommentMarker(lang) {
+      const name = asText(lang).trim().toLowerCase()
+      if (['python', 'py', 'bash', 'sh', 'shell', 'zsh', 'ps1', 'powershell', 'ruby', 'r', 'yaml', 'yml', 'make', 'makefile'].indexOf(name) !== -1) return '#'
+      return '//'
+    }
+
+    function isWordStart(ch) {
+      return /[A-Za-z_\u4e00-\u9fa5]/.test(ch)
+    }
+
+    function isWordChar(ch) {
+      return /[A-Za-z0-9_\u4e00-\u9fa5]/.test(ch)
+    }
+
+    /**
+     * Split one source line into `{ cls, text }` runs. Classes: cm comment,
+     * st string, nm number, kw keyword, fn call, op operator, tx plain text.
+     * Adjacent runs with the same class merge so the DOM stays small.
+     */
+    function codeTokens(line, lang) {
+      const text = asText(line)
+      const marker = codeCommentMarker(lang)
+      const tokens = []
+      let buffer = ''
+      let bufferClass = ''
+      const flush = () => {
+        if (buffer === '') return
+        tokens.push({ cls: bufferClass, text: buffer })
+        buffer = ''
+      }
+      const push = (cls, value) => {
+        if (value === '') return
+        if (cls === bufferClass) {
+          buffer += value
+          return
+        }
+        flush()
+        bufferClass = cls
+        buffer = value
+      }
+      let index = 0
+      while (index < text.length) {
+        const rest = text.slice(index)
+        if (rest.startsWith(marker)) {
+          push('cm', rest)
+          break
+        }
+        if (marker === '//' && rest.startsWith('/*')) {
+          const end = text.indexOf('*/', index + 2)
+          const stop = end === -1 ? text.length : end + 2
+          push('cm', text.slice(index, stop))
+          index = stop
+          continue
+        }
+        const ch = text[index]
+        if (ch === '"' || ch === "'") {
+          let cursor = index + 1
+          while (cursor < text.length) {
+            if (text[cursor] === '\\') { cursor += 2; continue }
+            if (text[cursor] === ch) { cursor += 1; break }
+            cursor += 1
+          }
+          push('st', text.slice(index, cursor))
+          index = cursor
+          continue
+        }
+        if (/[0-9]/.test(ch)) {
+          const match = /^[0-9]+(?:\.[0-9]+)?/.exec(text.slice(index))
+          push('nm', match[0])
+          index += match[0].length
+          continue
+        }
+        if (isWordStart(ch)) {
+          let cursor = index + 1
+          while (cursor < text.length && isWordChar(text[cursor])) cursor += 1
+          const word = text.slice(index, cursor)
+          const lower = word.toLowerCase()
+          let cls = 'tx'
+          if (CODE_KEYWORDS.has(lower) || CODE_KEYWORDS.has(word)) cls = 'kw'
+          else {
+            let lookahead = cursor
+            while (lookahead < text.length && text[lookahead] === ' ') lookahead += 1
+            if (text[lookahead] === '(') cls = 'fn'
+          }
+          push(cls, word)
+          index = cursor
+          continue
+        }
+        if (CODE_OPERATORS.has(ch)) {
+          push('op', ch)
+          index += 1
+          continue
+        }
+        if (ch === ' ' || ch === '\t') {
+          let cursor = index + 1
+          while (cursor < text.length && (text[cursor] === ' ' || text[cursor] === '\t')) cursor += 1
+          push('tx', text.slice(index, cursor))
+          index = cursor
+          continue
+        }
+        push('tx', ch)
+        index += 1
+      }
+      flush()
+      return tokens
+    }
+
+    /** Render one coloured line; every token is a span so `white-space: pre` keeps spacing. */
+    function codeLineNodes(line, lang, keyPrefix) {
+      if (asText(line) === '') return '\u00a0'
+      return codeTokens(line, lang).map((token, index) => (token.cls === 'tx'
+        ? token.text
+        : h('span', { key: keyPrefix + '-' + index, className: 'dsh-cr-tok dsh-cr-tok--' + token.cls }, token.text)))
+    }
+
+    /** Render a whole block, one coloured line per row. */
+    function codeBlockNodes(code, lang) {
+      const lines = asText(code).split('\n')
+      if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop()
+      const nodes = []
+      lines.forEach((line, index) => {
+        if (index > 0) nodes.push('\n')
+        nodes.push(...codeLineNodes(line, lang, 'cl' + index))
+      })
+      return nodes
+    }
+
     /** Three-column code walkthrough: line number, code line and its note. */
     function WalkthroughBlock(props) {
       const { walk } = props
@@ -8698,12 +8850,14 @@ window.__ModuleLoader__.load({
           const texts = noteMap.get(lineNumber)
           return h('div', { key: 'row' + index, className: 'dsh-cr-walk-row' },
             h('span', { className: 'dsh-cr-walk-no' }, String(lineNumber)),
-            h('span', { className: 'dsh-cr-walk-code', title: line }, line === '' ? '\u00a0' : line),
+            h('span', { className: 'dsh-cr-walk-code', title: line }, line === ''
+              ? '\u00a0'
+              : codeLineNodes(line, walk.lang, 'c' + index)),
             h('span', { className: 'dsh-cr-walk-note' },
               texts === undefined ? null : renderNoteTexts(texts, 'w' + index)))
         })))
       const narrow = h('div', { className: 'dsh-cr-walk-narrow' },
-        h('pre', { className: 'dsh-cr-pre' }, h('code', null, walk.code)),
+        h('pre', { className: 'dsh-cr-pre' }, h('code', null, codeBlockNodes(walk.code, walk.lang))),
         walk.notes.length === 0
           ? null
           : h('ol', { className: 'dsh-cr-walk-list' }, walk.notes.map((note, index) => h('li', {
@@ -13638,6 +13792,7 @@ window.__ModuleLoader__.load({
       '.dsh-cr-walk-note{font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-walk-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);}',
       '.dsh-cr-walk-note .katex{font-size:1em;}',
+      '/* light syntax tint for the walkthrough column; slightly brighter in dark mode */ .dsh-cr-tok--kw{color:#7c3aed;} .dsh-cr-tok--fn{color:#0e7490;} .dsh-cr-tok--st{color:#047857;} .dsh-cr-tok--nm{color:#b45309;} .dsh-cr-tok--cm{color:#6b7280;font-style:italic;} .dsh-cr-tok--op{color:#4b5563;} body[data-ds-dark-theme] .dsh-cr-tok--kw{color:#c4b5fd;} body[data-ds-dark-theme] .dsh-cr-tok--fn{color:#67e8f9;} body[data-ds-dark-theme] .dsh-cr-tok--st{color:#86efac;} body[data-ds-dark-theme] .dsh-cr-tok--nm{color:#fcd34d;} body[data-ds-dark-theme] .dsh-cr-tok--cm{color:#8b919c;} body[data-ds-dark-theme] .dsh-cr-tok--op{color:#9aa0aa;}',
       '.dsh-cr-walk-narrow .dsh-cr-pre{margin:0;}',
       '.dsh-cr-walk-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;}',
       '.dsh-cr-walk-list-item{font-size:14px;line-height:1.6;}',
@@ -13860,6 +14015,9 @@ window.__ModuleLoader__.load({
         VisualFrame,
         VisualFence,
         buildPrompt,
+        parseWalkthrough,
+        WalkthroughBlock,
+        codeTokens,
       },
       inject: [
         'slots',
