@@ -1060,6 +1060,7 @@ window.__ModuleLoader__.load({
       visualKindHtml: '交互动画',
       visualOpen: '新窗口打开',
       visualLoad: '点击显示图形',
+      walkNoteWidth: '拖动调整讲解栏宽度（方向键微调）',
     }
 
     const en = {
@@ -1691,6 +1692,7 @@ window.__ModuleLoader__.load({
       visualKindHtml: 'Interactive',
       visualOpen: 'Open in window',
       visualLoad: 'Show figure',
+      walkNoteWidth: 'Drag to resize the note column (arrow keys to nudge)',
     }
 
     // ------------------------------------------------------------------
@@ -8851,9 +8853,108 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
+    /** The note column's width: one shared value, persisted per browser. */
+    const WALK_NOTE_KEY = 'dsh-learning-walk-note'
+    const WALK_NOTE_MIN = 240
+    const WALK_NOTE_MAX = 640
+    const WALK_NOTE_DEFAULT = 380
+
+    function clampWalkNoteWidth(value) {
+      const width = Number(value)
+      if (!Number.isFinite(width)) return WALK_NOTE_DEFAULT
+      return Math.min(WALK_NOTE_MAX, Math.max(WALK_NOTE_MIN, Math.round(width)))
+    }
+
+    function storedWalkNoteWidth() {
+      try {
+        const raw = window.localStorage.getItem(WALK_NOTE_KEY)
+        return raw === null || raw === undefined || raw === '' ? WALK_NOTE_DEFAULT : clampWalkNoteWidth(raw)
+      } catch (error) {
+        return WALK_NOTE_DEFAULT
+      }
+    }
+
+    function storeWalkNoteWidth(width) {
+      try {
+        window.localStorage.setItem(WALK_NOTE_KEY, String(clampWalkNoteWidth(width)))
+      } catch (error) {
+        // A read-only storage keeps the width for this page only.
+      }
+    }
+
+    /** Read the width actually in force, falling back to the persisted value. */
+    function currentWalkNoteWidth(node) {
+      if (node === null || node === undefined || typeof window.getComputedStyle !== 'function') {
+        return storedWalkNoteWidth()
+      }
+      const raw = asText(window.getComputedStyle(node).getPropertyValue('--walk-note')).trim()
+      const parsed = parseFloat(raw)
+      return Number.isFinite(parsed) ? parsed : storedWalkNoteWidth()
+    }
+
     /** Three-column code walkthrough: line number, code line and its note. */
     function WalkthroughBlock(props) {
       const { walk } = props
+      const sectionRef = useRef(null)
+      const dragRef = useRef(null)
+      // The width lives in a CSS variable rather than React state: dragging then
+      // repaints without re-rendering (and re-tokenising) every code line.
+      useEffect(() => {
+        const node = sectionRef.current
+        if (node === null || node === undefined) return
+        node.style.setProperty('--walk-note', storedWalkNoteWidth() + 'px')
+      }, [])
+      const applyWidth = (width) => {
+        const node = sectionRef.current
+        if (node === null || node === undefined) return
+        node.style.setProperty('--walk-note', clampWalkNoteWidth(width) + 'px')
+      }
+      const endDrag = (event) => {
+        if (dragRef.current === null) return
+        dragRef.current = null
+        storeWalkNoteWidth(currentWalkNoteWidth(sectionRef.current))
+        const grip = event !== undefined && event.currentTarget !== undefined ? event.currentTarget : null
+        if (grip !== null && typeof grip.releasePointerCapture === 'function' && event.pointerId !== undefined) {
+          try {
+            grip.releasePointerCapture(event.pointerId)
+          } catch (error) {
+            // The capture is already gone; nothing to release.
+          }
+        }
+      }
+      const gripHandlers = {
+        onPointerDown: (event) => {
+          if (event.button !== undefined && event.button !== 0) return
+          if (typeof event.preventDefault === 'function') event.preventDefault()
+          dragRef.current = {
+            startX: event.clientX,
+            startWidth: currentWalkNoteWidth(sectionRef.current),
+          }
+          if (typeof event.currentTarget.setPointerCapture === 'function' && event.pointerId !== undefined) {
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId)
+            } catch (error) {
+              // Capture is a convenience; dragging still works without it.
+            }
+          }
+        },
+        onPointerMove: (event) => {
+          const drag = dragRef.current
+          if (drag === null) return
+          // The note column is right-aligned, so dragging left widens it.
+          applyWidth(drag.startWidth + (drag.startX - event.clientX))
+        },
+        onPointerUp: endDrag,
+        onPointerCancel: endDrag,
+        onKeyDown: (event) => {
+          const step = event.shiftKey === true ? 48 : 16
+          if (event.key === 'ArrowLeft') applyWidth(currentWalkNoteWidth(sectionRef.current) + step)
+          else if (event.key === 'ArrowRight') applyWidth(currentWalkNoteWidth(sectionRef.current) - step)
+          else return
+          if (typeof event.preventDefault === 'function') event.preventDefault()
+          storeWalkNoteWidth(currentWalkNoteWidth(sectionRef.current))
+        },
+      }
       const lines = walk.code.split('\n')
       if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop()
       const noteMap = new Map()
@@ -8875,6 +8976,14 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsh-cr-walk-code', title: line }, line === ''
               ? '\u00a0'
               : codeLineNodes(line, walk.lang, 'c' + index)),
+            h('span', Object.assign({
+              key: 'grip' + index,
+              className: 'dsh-cr-walk-grip',
+              role: 'separator',
+              'aria-orientation': 'vertical',
+              'aria-label': typeof props.t === 'function' ? props.t('walkNoteWidth') : 'note width',
+              tabIndex: 0,
+            }, gripHandlers)),
             h('span', { className: 'dsh-cr-walk-note' },
               texts === undefined ? null : renderNoteTexts(texts, 'w' + index)))
         })))
@@ -8888,7 +8997,7 @@ window.__ModuleLoader__.load({
           },
           h('span', { className: 'dsh-cr-walk-ref' }, String(note.line) + ' · '),
           renderInlineMarkdown(note.text, 'wn' + index)))))
-      return h('section', { className: 'dsh-cr-walk' }, wide, narrow)
+      return h('section', { className: 'dsh-cr-walk', ref: sectionRef }, wide, narrow)
     }
 
     /** Upper bounds for one `visual` fence; larger payloads keep their code block. */
@@ -13849,15 +13958,20 @@ window.__ModuleLoader__.load({
       '.dsh-cr-walk-wide{display:block;min-width:0;}',
       '.dsh-cr-walk-narrow{display:none;}',
       '.dsh-cr-walk-grid{display:flex;flex-direction:column;min-width:0;}',
-      '.dsh-cr-walk-row{display:grid;grid-template-columns:38px minmax(0,1.4fr) minmax(280px,460px);column-gap:18px;align-items:start;padding:1px 6px;margin:0 -6px;border-radius:6px;}',
+      '.dsh-cr-walk{--walk-note:380px;}',
+      '.dsh-cr-walk-row{display:grid;grid-template-columns:38px minmax(0,1fr) 12px var(--walk-note);column-gap:0;align-items:stretch;padding:1px 6px;margin:0 -6px;border-radius:6px;}',
       '.dsh-cr-walk-row:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);}',
-      '.dsh-cr-walk-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary);text-align:right;user-select:none;}',
+      '.dsh-cr-walk-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary);text-align:right;user-select:none;padding-right:12px;}',
       '.dsh-cr-walk-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;color:var(--dsw-alias-label-primary);padding-right:10px;}',
       '.dsh-cr-pseudo{margin:4px 0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);overflow:hidden;}',
       '.dsh-cr-pseudo-head{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-pseudo-body{margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-walk-code::-webkit-scrollbar{height:0;width:0;}',
-      '.dsh-cr-walk-note{font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);padding-left:14px;border-left:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 55%,transparent);}',
+      '.dsh-cr-walk-note{font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);align-self:start;}',
+      '.dsh-cr-walk-grip{position:relative;width:12px;margin:0 9px;align-self:stretch;cursor:col-resize;touch-action:none;background:transparent;outline:none;}',
+      '.dsh-cr-walk-grip::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--dsw-alias-border-l2);opacity:.75;transition:opacity .12s,background .12s;}',
+      '.dsh-cr-walk-grip:hover::before,.dsh-cr-walk-grip:focus-visible::before{background:var(--dsw-alias-brand-primary);opacity:1;}',
+      '.dsh-cr-walk-grip:focus-visible{box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary);border-radius:4px;}',
       '.dsh-cr-walk-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);}',
       '.dsh-cr-walk-note .katex{font-size:1em;}',
       '/* light syntax tint for the walkthrough column; slightly brighter in dark mode */ .dsh-cr-tok--kw{color:#7c3aed;} .dsh-cr-tok--fn{color:#0e7490;} .dsh-cr-tok--st{color:#047857;} .dsh-cr-tok--nm{color:#b45309;} .dsh-cr-tok--cm{color:#6b7280;font-style:italic;} .dsh-cr-tok--op{color:#4b5563;} body[data-ds-dark-theme] .dsh-cr-tok--kw{color:#c4b5fd;} body[data-ds-dark-theme] .dsh-cr-tok--fn{color:#67e8f9;} body[data-ds-dark-theme] .dsh-cr-tok--st{color:#86efac;} body[data-ds-dark-theme] .dsh-cr-tok--nm{color:#fcd34d;} body[data-ds-dark-theme] .dsh-cr-tok--cm{color:#8b919c;} body[data-ds-dark-theme] .dsh-cr-tok--op{color:#9aa0aa;}',
@@ -14090,6 +14204,7 @@ window.__ModuleLoader__.load({
         WalkthroughBlock,
         codeTokens,
         messageTextById,
+        clampWalkNoteWidth,
       },
       inject: [
         'slots',

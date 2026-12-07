@@ -104,6 +104,34 @@ test('walkthrough code tokens highlight structure without colouring every word',
   assert.ok(classes.some((name) => name.includes('dsh-cr-tok--cm')))
 })
 
+test('walkthrough note column is resizable and the width is bounded', () => {
+  const plugin = loadClient()
+  assert.equal(plugin.__test.clampWalkNoteWidth(380), 380)
+  assert.equal(plugin.__test.clampWalkNoteWidth(10), 240)
+  assert.equal(plugin.__test.clampWalkNoteWidth(9999), 640)
+  assert.equal(plugin.__test.clampWalkNoteWidth('abc'), 380)
+  assert.equal(plugin.__test.clampWalkNoteWidth('512.4'), 512)
+
+  const walk = plugin.__test.parseWalkthrough(JSON.stringify({
+    lang: 'c',
+    code: 'if (i > n) { return; }\nreturn;',
+    notes: [{ line: 1, text: '出口' }],
+  }))
+  const classes = []
+  const collect = (node) => {
+    if (node === null || node === undefined) return
+    if (Array.isArray(node)) {
+      for (const item of node) collect(item)
+      return
+    }
+    if (typeof node !== 'object') return
+    if (node.props !== undefined && typeof node.props.className === 'string') classes.push(node.props.className)
+    collect(node.props === undefined ? [] : node.props.children)
+  }
+  collect(plugin.__test.WalkthroughBlock({ walk, t: (key) => key }))
+  assert.ok(classes.filter((name) => name === 'dsh-cr-walk-grip').length >= 1, 'each row carries a grip')
+})
+
 test('visual fence parses raw svg/html and refuses external or oversized payloads', () => {
   const plugin = loadClient()
   const svg = '<svg viewBox="0 0 760 400"><rect x="1" y="1" width="10" height="10"/></svg>'
