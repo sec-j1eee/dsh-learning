@@ -1,5 +1,19 @@
 # 学习板块 1.2.0
 
+## 1.2.19
+
+- 删掉内嵌的「学习板块课堂页」——原生会话已经是唯一的课堂界面，这个页面只会在交接期闪一下，
+  还带着一条常驻大纲；
+- 删除内容：`ClassroomPage` / `ClassroomComposer` / `ClassroomOutline` / `ClassroomMessage` /
+  `ClassroomMessageList` / `ClassroomTrace`，以及 `deriveMessages`（自己再推导一遍消息）、`deriveOutline`、
+  `scrollToHeading`、`sendClassroom` / `stopClassroom`；
+- 进入课堂不再**预加载整段历史**（原来 `loadOlder()` 最多循环 40 次并逐事件推导消息，随后原生会话还要再加载一遍）。
+  这就是进课堂卡顿的来源之一，现在只做：建/复用会话 → 写档案 → 设模型 → 发开场指令 → 打开原生会话；
+- 错误状态保留一个极简提示（重试 / 返回），不再拉起整页聊天；
+- 清掉随之失效的 22 条 CSS 规则和 27 个中英文案键；
+- `client.js` 从 775 KB 降到 729 KB；
+- 版本 `1.2.19`。
+
 ## 1.2.18
 
 - 图形的 iframe 文档改为**真正要显示时才生成**：原来即使卡片还在视口外，也会读一次宿主调色板

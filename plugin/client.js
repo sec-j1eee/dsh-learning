@@ -972,8 +972,6 @@ window.__ModuleLoader__.load({
       effortLabel: '思考强度',
       effortDefault: '默认',
       effortUnsupported: '该模型不支持',
-      classroomModelHint: '本课设为 {model} · {effort}',
-      classroomModelApply: '应用',
       modelFollowDefault: '跟随默认模型',
       modelFollowDefaultWithRoute: '跟随默认模型（{route}）',
       modelUnavailableOption: '当前不可用（{provider}/{model}）',
@@ -1009,44 +1007,21 @@ window.__ModuleLoader__.load({
       timeDays: '{count} 天前',
       rowMasteryAria: '掌握度：{summary}',
       crTitle: '课堂',
-      crOpenNative: '原版对话',
       crSendResources: '发送资料',
       crSendFailed: '发送资料失败',
       crLeaveNative: '退出课堂',
-      crTrace: '思考与工具',
-      crTraceReasoning: '思考过程',
-      crTraceTools: '工具调用',
-      crTraceCalls: '{count} 次工具调用',
-      crTraceArguments: '参数',
-      crTraceResult: '结果',
-      crTraceError: '执行失败',
-      crTraceEmptyResult: '没有返回内容',
-      crTracePending: '还没有返回结果',
-      crDiving: '深度思考中…',
       crBack: '返回学习档案',
+      crRetry: '重试',
       crOpening: '正在打开课堂…',
-      crStarting: '正在开始上课…',
-      crEmptyTitle: '{teacher}：我们从「{unit}」开始',
-      crEmptyHint: '说「继续」让老师接着上次的断点，或直接提问。',
-      crStart: '开始上课',
-      crPlaceholder: '给老师发消息…',
-      crSend: '发送',
-      crStop: '停止',
-      crSendHint: 'Enter 发送 · Shift+Enter 换行',
       crAttachTitle: '选择资料',
       crAttachSelected: '已选 {count} 份',
       crAttachSearch: '搜索资料…',
       crAttachNoRoots: '这个课程还没有资料库根目录',
       crAttachEmpty: '没有匹配的资料',
       crAttachButton: '资料',
-      crAttachReading: '读取资料…',
       crError: '课堂打不开：{message}',
       crOutline: '课堂大纲',
       crOutlineEmpty: '这条消息还没有生成大纲',
-      crOutlineResize: '拖动调整大纲宽度（双击恢复默认）',
-      crOutlineCollapse: '收起大纲',
-      crOutlineExpand: '展开大纲',
-      crOutlineMore: '…后面还有 {count} 条',
       crQuizSubmit: '提交这组答案',
       crQuizClear: '清空',
       crQuizSubmitting: '正在提交…',
@@ -1055,7 +1030,6 @@ window.__ModuleLoader__.load({
       crQuizBlank: '空{index}',
       crQuizShort: '写你的答案…',
       noticeSendFailed: '发送失败：{message}',
-      noticeStopFailed: '停止失败：{message}',
       visualKindSvg: '结构示意图',
       visualKindHtml: '交互动画',
       visualOpen: '新窗口打开',
@@ -1604,8 +1578,6 @@ window.__ModuleLoader__.load({
       effortLabel: 'Reasoning effort',
       effortDefault: 'Default',
       effortUnsupported: 'Not supported by this model',
-      classroomModelHint: 'This course is set to {model} · {effort}',
-      classroomModelApply: 'Apply',
       modelFollowDefault: 'Follow default',
       modelFollowDefaultWithRoute: 'Follow default ({route})',
       modelUnavailableOption: 'Unavailable ({provider}/{model})',
@@ -1641,44 +1613,21 @@ window.__ModuleLoader__.load({
       timeDays: '{count} d ago',
       rowMasteryAria: 'Mastery: {summary}',
       crTitle: 'Classroom',
-      crOpenNative: 'Native chat',
       crSendResources: 'Send resources',
       crSendFailed: 'Sending resources failed',
       crLeaveNative: 'Leave classroom',
-      crTrace: 'Reasoning & tools',
-      crTraceReasoning: 'Reasoning',
-      crTraceTools: 'Tool calls',
-      crTraceCalls: '{count} tool calls',
-      crTraceArguments: 'Arguments',
-      crTraceResult: 'Result',
-      crTraceError: 'failed',
-      crTraceEmptyResult: 'No output returned',
-      crTracePending: 'No result yet',
-      crDiving: 'Deep diving…',
       crBack: 'Back to learning',
+      crRetry: 'Try again',
       crOpening: 'Opening the classroom…',
-      crStarting: 'Starting the lesson…',
-      crEmptyTitle: '{teacher}: let us start with “{unit}”',
-      crEmptyHint: 'Say “continue” to pick up the last breakpoint, or just ask a question.',
-      crStart: 'Start the lesson',
-      crPlaceholder: 'Message the teacher…',
-      crSend: 'Send',
-      crStop: 'Stop',
-      crSendHint: 'Enter to send · Shift+Enter for a new line',
       crAttachTitle: 'Pick resources',
       crAttachSelected: '{count} selected',
       crAttachSearch: 'Search resources…',
       crAttachNoRoots: 'This course has no library roots yet',
       crAttachEmpty: 'No matching resources',
       crAttachButton: 'Resources',
-      crAttachReading: 'Reading…',
       crError: 'Could not open the classroom: {message}',
       crOutline: 'Class outline',
       crOutlineEmpty: 'No outline yet for this conversation',
-      crOutlineResize: 'Drag to resize the outline (double-click to reset)',
-      crOutlineCollapse: 'Collapse outline',
-      crOutlineExpand: 'Expand outline',
-      crOutlineMore: '…{count} more',
       crQuizSubmit: 'Submit answers',
       crQuizClear: 'Clear',
       crQuizSubmitting: 'Submitting…',
@@ -1687,7 +1636,6 @@ window.__ModuleLoader__.load({
       crQuizBlank: 'Blank {index}',
       crQuizShort: 'Write your answer…',
       noticeSendFailed: 'Could not send: {message}',
-      noticeStopFailed: 'Could not stop: {message}',
       visualKindSvg: 'Diagram',
       visualKindHtml: 'Interactive',
       visualOpen: 'Open in window',
@@ -4134,113 +4082,12 @@ window.__ModuleLoader__.load({
         return text.trim()
       }
 
-      /**
-       * Derive the reading transcript from the contiguous event window: user
-       * prompts, assistant text, reasoning and tool calls, plus the in-flight
-       * text deltas. Internal attempts and accounting stay hidden.
-       */
-      function deriveMessages(window, running, previous) {
-        const messages = []
-        const previousById = new Map()
-        for (const message of asArray(previous)) {
-          if (message !== null && message !== undefined && typeof message.id === 'string') previousById.set(message.id, message)
-        }
-        const pushMessage = (message) => {
-          const prior = previousById.get(message.id)
-          messages.push(prior !== undefined
-            && prior.role === message.role
-            && prior.text === message.text
-            && prior.streaming === message.streaming
-            && prior.reasoning === message.reasoning
-            && prior.toolSig === message.toolSig
-            ? prior
-            : message)
-        }
-        const entries = window === null || window === undefined ? [] : asArray(window.entries)
-        const toolResults = new Map()
-        for (const entry of entries) {
-          if (entry === null || entry === undefined || entry.type !== 'event') continue
-          const event = entry.event
-          if (!event || !event.data || event.type !== 'tool/result') continue
-          const resultMessage = event.data.message && typeof event.data.message === 'object' ? event.data.message : null
-          const callId = asText(event.data.toolCallId) || asText(resultMessage === null ? '' : resultMessage.toolCallId)
-          if (callId === '') continue
-          toolResults.set(callId, {
-            text: resultMessage === null ? '' : textOfBlocks(resultMessage.content),
-            error: resultMessage !== null && resultMessage.isError === true,
-          })
-        }
-        let liveAttempt = null
-        let liveText = ''
-        let liveSeq = -1
-        for (const entry of entries) {
-          if (entry === null || entry === undefined) continue
-          if (entry.type === 'event') {
-            const event = entry.event
-            if (!event || !event.data) continue
-            if (event.type === 'user/message') {
-              const source = event.data.source && typeof event.data.source === 'object' ? event.data.source.kind : undefined
-              if (source !== 'user') continue
-              const text = textOfBlocks(event.data.content)
-              if (text === '') continue
-              pushMessage({ id: 'u' + event.seq, role: 'user', text })
-              continue
-            }
-            if (event.type === 'assistant/message') {
-              const message = event.data.message && typeof event.data.message === 'object' ? event.data.message : null
-              const content = message === null ? [] : asArray(message.content)
-              const text = message === null ? '' : textOfBlocks(message.content)
-              const reasoning = content
-                .filter((block) => block !== null && block !== undefined && block.type === 'reasoning')
-                .map((block) => asText(block.text))
-                .join('\n\n')
-                .trim()
-              const tools = content
-                .filter((block) => block !== null && block !== undefined && block.type === 'tool-call')
-                .map((block) => {
-                  const id = asText(block.id)
-                  const result = toolResults.get(id) || null
-                  return {
-                    id,
-                    name: asText(block.name) || 'tool',
-                    arguments: typeof block.arguments === 'string' ? block.arguments : JSON.stringify(block.arguments === undefined ? {} : block.arguments),
-                    result,
-                  }
-                })
-              const toolSig = tools
-                .map((tool) => tool.id + ':' + tool.name + ':' + tool.arguments.length + ':' + (tool.result === null ? '0' : tool.result.text.length + ':' + (tool.result.error ? '1' : '0')))
-                .join('|')
-              liveAttempt = null
-              liveText = ''
-              if (text === '' && reasoning === '' && tools.length === 0) continue
-              pushMessage({ id: 'a' + event.seq, role: 'assistant', text, reasoning, tools, toolSig })
-            }
-            continue
-          }
-          if (entry.type !== 'transient') continue
-          const data = entry.event && entry.event.data ? entry.event.data : null
-          if (data === null || data.chunk === null || data.chunk === undefined) continue
-          const chunk = data.chunk
-          if (chunk.type !== 'text-delta') continue
-          if (liveAttempt !== data.attemptId) {
-            liveAttempt = data.attemptId
-            liveText = ''
-          }
-          liveText += asText(chunk.text)
-          liveSeq = entry.event.seq
-        }
-        if (liveText !== '' && running === true) {
-          pushMessage({ id: 'live' + liveSeq, role: 'assistant', text: liveText, streaming: true })
-        }
-        return messages
-      }
 
       /** Send one composer message into the classroom's Session; resolves to whether it was accepted. */
       async function promptClassroom(text) {
         const runtime = classroomRuntime
         if (runtime === null) return false
         const session = runtime.reference.binding.session
-        classroomPatch({ busy: true })
         try {
           const result = await session.prompt([{ type: 'text', text }], 'queue')
           if (result !== undefined && result !== null && result.ok === false) {
@@ -4253,44 +4100,10 @@ window.__ModuleLoader__.load({
           report('noticeSendFailed', { message: messageOf(error) })
           return false
         } finally {
-          if (classroomRuntime === runtime) classroomPatch({ busy: false })
         }
       }
 
-      async function sendClassroom(text, attachments) {
-        const value = asText(text).trim()
-        if (value === '') return false
-        const runtime = classroomRuntime
-        if (runtime === null) return false
-        const accepted = await promptClassroom(value)
-        if (!accepted) return false
-        const sessionId = runtime.reference.binding.session.sessionId
-        const at = nowIso()
-        try {
-          await updateArchive(runtime.teacherId, (draft) => {
-            const row = findUnitIn(draft, runtime.unitId)
-            if (row === null) return
-            row.unit.sessionId = sessionId
-            row.unit.mode = runtime.mode
-            row.unit.updatedAt = at
-            recordUnitSession(row.unit, sessionId, runtime.mode, at, attachments)
-            draft.lastStudiedAt = Date.now()
-          })
-        } catch (error) {
-          if (!isConflict(error)) console.error('learning: session attachment write failed', error)
-        }
-        return true
-      }
 
-      async function stopClassroom() {
-        const runtime = classroomRuntime
-        if (runtime === null) return
-        try {
-          await runtime.reference.binding.session.cancel()
-        } catch (error) {
-          report('noticeStopFailed', { message: messageOf(error) })
-        }
-      }
 
       /** Start the lesson from the classroom's empty state: send the unit's opening instruction. */
       async function startClassroomLesson() {
@@ -4405,9 +4218,6 @@ window.__ModuleLoader__.load({
             mode: classroomMode,
             sessionId: found.unit.sessionId === undefined ? null : found.unit.sessionId,
             modelSelection: null,
-            messages: [],
-            running: false,
-            busy: false,
             error: null,
           },
         })
@@ -4512,7 +4322,6 @@ window.__ModuleLoader__.load({
         hideClassroomSession(reference.sessionId)
         const runtime = { teacherId, unitId, mode: classroomMode, reference, stops: [] }
         classroomRuntime = runtime
-        if (created || (preCreated && promptOnOpen)) classroomPatch({ busy: true })
         const binding = reference.binding
         const session = binding.session
         classroomPatch({
@@ -4534,30 +4343,11 @@ window.__ModuleLoader__.load({
         } catch (error) {
           console.error('learning: model selection projection unavailable', error)
         }
-        let derivedMessages = []
-        const derive = () => {
-          if (classroomRuntime !== runtime) return
-          const current = session.getSnapshot()
-          derivedMessages = deriveMessages(binding.eventSource.getSnapshot(), current.running === true, derivedMessages)
-          classroomPatch({
-            status: 'ready',
-            sessionId: session.sessionId,
-            messages: derivedMessages,
-            running: current.running === true,
-          })
-        }
-        try {
-          let guard = 0
-          while (binding.eventSource.getSnapshot().hasMore === true && guard < 40) {
-            await session.loadOlder()
-            guard += 1
-          }
-        } catch (error) {
-          console.error('learning: classroom history load failed', error)
-        }
-        runtime.stops.push(binding.eventSource.subscribe(derive))
-        runtime.stops.push(session.subscribe(derive))
-        derive()
+        // The native Session view renders the conversation; this hand-over only
+        // needs the Session id. Loading the whole history here (loadOlder in a
+        // loop, then deriving every message on every event) ran twice over the
+        // same data and was the main cost of opening a classroom.
+        classroomPatch({ status: 'ready', sessionId: session.sessionId })
         if (created) {
           try {
             await updateArchive(teacherId, (draft) => {
@@ -5003,8 +4793,6 @@ window.__ModuleLoader__.load({
           newSessionForChapter,
           enterClassroom,
           closeClassroom,
-          sendClassroom,
-          stopClassroom,
           startClassroomLesson,
           pickDirectory,
           refreshLibrary: (teacherId, rootId) => loadLibrary(teacherId, rootId),
@@ -8519,56 +8307,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /**
-     * Collect headings (levels 1–4) from every assistant message, in message
-     * order, into one classroom outline. Ids stay `<message index>-<ordinal>`
-     * so a click still finds the heading rendered inside that message.
-     */
-    function deriveOutline(messages, cache) {
-      const items = []
-      let total = 0
-      const seenMessages = new Set()
-      for (let index = 0; index < messages.length; index += 1) {
-        const message = messages[index]
-        if (message === null || message === undefined || message.role !== 'assistant') continue
-        if (message.streaming === true) continue
-        seenMessages.add(message.id)
-        let headings
-        const cached = cache === undefined || cache === null ? undefined : cache.get(message.id)
-        if (cached !== undefined && cached.text === message.text) {
-          headings = cached.headings
-        } else {
-          headings = []
-          for (const block of parseMarkdown(message.text)) {
-            if (block.kind === 'heading') headings.push(block)
-          }
-          if (cache !== undefined && cache !== null) cache.set(message.id, { text: message.text, headings })
-        }
-        let headingOrdinal = 0
-        for (const block of headings) {
-          headingOrdinal += 1
-          if (block.level > 4) continue
-          total += 1
-          if (items.length >= OUTLINE_LIMIT) continue
-          items.push({
-            id: 'cr-h-' + index + '-' + headingOrdinal,
-            level: block.level,
-            text: block.text,
-            messageIndex: index,
-          })
-        }
-      }
-      if (cache !== undefined && cache !== null) {
-        for (const id of cache.keys()) {
-          if (!seenMessages.has(id)) cache.delete(id)
-        }
-      }
-      return {
-        items,
-        total,
-        hidden: Math.max(0, total - items.length),
-      }
-    }
 
     function findClassroomSessionContext(snapshot, sessionId) {
       if (snapshot === null || snapshot === undefined || typeof sessionId !== 'string' || sessionId === '') return null
@@ -8653,20 +8391,6 @@ window.__ModuleLoader__.load({
     }
 
 
-    function scrollToHeading(id, container) {
-      if (typeof document === 'undefined' || document === null) return
-      if (typeof document.getElementById !== 'function') return
-      if (container === null || container === undefined) return
-      const element = document.getElementById(id)
-      if (element === null || element === undefined) return
-      const delta = element.getBoundingClientRect().top - container.getBoundingClientRect().top
-      const top = Math.max(0, container.scrollTop + delta - 8)
-      if (typeof container.scrollTo === 'function') {
-        container.scrollTo({ top, behavior: 'smooth' })
-      } else {
-        container.scrollTop = top
-      }
-    }
 
     /**
      * Parse one `walkthrough` fence. Invalid JSON, a missing/empty code string
@@ -9393,81 +9117,6 @@ window.__ModuleLoader__.load({
       && previous.headingPrefix === next.headingPrefix
       && previous.t === next.t)
 
-    function truncateTrace(value, limit) {
-      const text = asText(value)
-      if (text.length <= limit) return text
-      return text.slice(0, limit) + '\n…'
-    }
-
-    function formatTraceArguments(value) {
-      try {
-        return JSON.stringify(JSON.parse(asText(value)), null, 2)
-      } catch (error) {
-        return asText(value)
-      }
-    }
-
-    function ClassroomTrace(props) {
-      const { message, t } = props
-      const tools = asArray(message.tools)
-      const reasoning = asText(message.reasoning)
-      if (reasoning === '' && tools.length === 0) return null
-      const summary = t('crTrace') + (tools.length === 0 ? '' : ' · ' + t('crTraceCalls', { count: tools.length }))
-      return h('details', { className: 'dsh-cr-trace' },
-        h('summary', null, summary),
-        reasoning === ''
-          ? null
-          : h('div', { className: 'dsh-cr-trace-section' },
-              h('p', { className: 'dsh-cr-trace-label' }, t('crTraceReasoning')),
-              h('pre', { className: 'dsh-cr-trace-pre' }, truncateTrace(reasoning, 8000))),
-        tools.length === 0
-          ? null
-          : h('div', { className: 'dsh-cr-trace-section' },
-              h('p', { className: 'dsh-cr-trace-label' }, t('crTraceTools')),
-              tools.map((tool) => h('details', { key: tool.id, className: 'dsh-cr-tool' },
-                h('summary', null,
-                  h('span', null, tool.name),
-                  tool.result !== null && tool.result.error === true ? h('span', { className: 'dsh-cr-tool-error' }, ' · ' + t('crTraceError')) : null),
-                h('p', { className: 'dsh-cr-trace-label' }, t('crTraceArguments')),
-                h('pre', { className: 'dsh-cr-trace-pre' }, truncateTrace(formatTraceArguments(tool.arguments), 3000)),
-                h('p', { className: 'dsh-cr-trace-label' }, t('crTraceResult')),
-                h('pre', { className: 'dsh-cr-trace-pre' },
-                  tool.result === null
-                    ? t('crTracePending')
-                    : (truncateTrace(tool.result.text, 5000) || t('crTraceEmptyResult')))))))
-    }
-
-    const ClassroomMessage = React.memo(function ClassroomMessage(props) {
-      const { message, teacher, messageIndex, t, onQuizSubmit } = props
-      const headingPrefix = 'cr-h-' + (messageIndex === undefined ? 0 : messageIndex)
-      if (message.role === 'user') {
-        return h('div', { className: 'dsh-cr-row dsh-cr-row--user' },
-          h('div', { className: 'dsh-cr-bubble' },
-            h(MarkdownView, { text: message.text, headingPrefix, t, onQuizSubmit })))
-      }
-      return h('div', { className: 'dsh-cr-row dsh-cr-row--teacher' },
-        h(TeacherAvatar, { teacher, variant: 'classroom' }),
-        h('div', { className: 'dsh-cr-prose' },
-          h(ClassroomTrace, { message, t }),
-          h(MarkdownView, { text: message.text, headingPrefix, t, onQuizSubmit }),
-          message.streaming === true ? h('span', { className: 'dsh-cr-caret', 'aria-hidden': 'true' }) : null))
-    }, (previous, next) => {
-      const left = previous.message
-      const right = next.message
-      return left.id === right.id
-        && left.role === right.role
-        && left.text === right.text
-        && left.streaming === right.streaming
-        && left.reasoning === right.reasoning
-        && left.toolSig === right.toolSig
-        && previous.messageIndex === next.messageIndex
-        && previous.t === next.t
-        && (previous.teacher === next.teacher
-          || (previous.teacher !== null && previous.teacher !== undefined
-            && next.teacher !== null && next.teacher !== undefined
-            && previous.teacher.id === next.teacher.id))
-    })
-
     function buildLibraryPaths(files) {
       const lines = ['【参考资料】']
       for (const file of normalizeAttachmentList(files)) {
@@ -9483,599 +9132,6 @@ window.__ModuleLoader__.load({
       return lines.join('\n')
     }
 
-    const ClassroomMessageList = React.memo(function ClassroomMessageList(props) {
-      const { messages, teacher, t, actions, streamRef, running } = props
-      const last = messages.length === 0 ? null : messages[messages.length - 1]
-      const signature = messages.length + ':' + (last === null ? '' : last.id + ':' + last.text.length) + ':' + (running === true ? '1' : '0')
-      useLayoutEffect(() => {
-        const element = streamRef.current
-        if (element === null || element === undefined) return
-        element.scrollTop = element.scrollHeight
-      }, [signature, streamRef])
-      useEffect(() => {
-        const element = streamRef.current
-        if (element === null || element === undefined) return undefined
-        let cancelled = false
-        const stickToBottom = () => {
-          if (!cancelled) element.scrollTop = element.scrollHeight
-        }
-        const frame = window.requestAnimationFrame(stickToBottom)
-        const timer = setTimeout(stickToBottom, 180)
-        const lateTimer = setTimeout(stickToBottom, 500)
-        return () => {
-          cancelled = true
-          window.cancelAnimationFrame(frame)
-          clearTimeout(timer)
-          clearTimeout(lateTimer)
-        }
-      }, [streamRef, messages.length === 0 ? '' : messages[0].id, messages.length, running])
-      return h(React.Fragment, null,
-        messages.map((message, index) => h(ClassroomMessage, {
-          key: message.id,
-          message,
-          messageIndex: index,
-          teacher,
-          t,
-          onQuizSubmit: (text) => actions.sendClassroom(text),
-        })),
-        running === true
-          ? h('div', { className: 'dsh-cr-running' },
-              h('span', { className: 'dsh-cr-whale', 'aria-hidden': 'true' }),
-              h('span', null, t('crDiving')))
-          : null)
-    }, (previous, next) => previous.messages === next.messages
-      && previous.running === next.running
-      && previous.t === next.t
-      && previous.actions === next.actions
-      && (previous.teacher === next.teacher
-        || (previous.teacher !== null && previous.teacher !== undefined
-          && next.teacher !== null && next.teacher !== undefined
-          && previous.teacher.id === next.teacher.id)))
-
-    const ClassroomComposer = React.memo(function ClassroomComposer(props) {
-      const { classroom, t, actions, library, roots, initialAttachments, composerClass } = props
-      const [draft, setDraft] = useState('')
-      const [attachOpen, setAttachOpen] = useState(false)
-      const [attachFiles, setAttachFiles] = useState([])
-      const [attachBusy, setAttachBusy] = useState(false)
-      const [attachError, setAttachError] = useState('')
-      const [attachQuery, setAttachQuery] = useState('')
-      useEffect(() => {
-        setDraft('')
-        setAttachOpen(false)
-        setAttachFiles(normalizeAttachmentList(initialAttachments))
-        setAttachError('')
-        setAttachQuery('')
-      }, [classroom.sessionId])
-      const running = classroom.running === true
-      const rootsList = asArray(roots)
-      const query = attachQuery.trim().toLowerCase()
-      const toggleAttachment = (root, entry) => {
-        setAttachFiles((files) => {
-          if (files.some((file) => file.path === entry.path)) {
-            return files.filter((file) => file.path !== entry.path)
-          }
-          return files.concat([{
-            rootId: root.id,
-            rootPath: root.path,
-            title: entry.name,
-            relative: entry.relative,
-            path: entry.path,
-          }])
-        })
-      }
-      const send = () => {
-        const text = draft.trim()
-        const files = attachFiles.slice()
-        if ((text === '' && files.length === 0) || classroom.running === true || classroom.busy === true || attachBusy) return
-        if (files.length === 0) {
-          setDraft('')
-          void actions.sendClassroom(text)
-          return
-        }
-        setAttachBusy(true)
-        setAttachError('')
-        const referenceText = buildLibraryPaths(files)
-        void actions.sendClassroom(text === '' ? referenceText : text + '\n\n' + referenceText)
-          .then((accepted) => {
-            if (!accepted) return
-            setDraft('')
-            setAttachFiles([])
-            setAttachOpen(false)
-          })
-          .catch((failure) => setAttachError(messageOf(failure)))
-          .finally(() => setAttachBusy(false))
-      }
-      const onKeyDown = (event) => {
-        if (event.key !== 'Enter' || event.shiftKey === true) return
-        const native = event.nativeEvent
-        if (native !== undefined && native !== null && native.isComposing === true) return
-        event.preventDefault()
-        send()
-      }
-      const attachPanel = attachOpen
-        ? h('div', { className: 'dsh-cr-attach' },
-            h('div', { className: 'dsh-cr-attach-head' },
-              h('b', null, t('crAttachTitle')),
-              h('span', { className: 'dsh-cr-attach-count' }, t('crAttachSelected', { count: attachFiles.length })),
-              h('button', {
-                type: 'button',
-                className: 'dsh-cr-attach-close',
-                onClick: () => setAttachOpen(false),
-              }, '×')),
-            h('input', {
-              className: 'dsh-cr-attach-search',
-              value: attachQuery,
-              placeholder: t('crAttachSearch'),
-              onChange: (event) => setAttachQuery(event.target.value),
-            }),
-            h('div', { className: 'dsh-cr-attach-list' },
-              rootsList.length === 0
-                ? h('p', { className: 'dsh-lb-empty-hint' }, t('crAttachNoRoots'))
-                : rootsList.map((root) => {
-                    const state = library === undefined ? undefined : library[root.id]
-                    const entries = state === undefined ? [] : asArray(state.entries)
-                    const filtered = entries.filter((entry) => {
-                      if (query === '') return true
-                      const haystack = (entry.name + ' ' + entry.relative).toLowerCase()
-                      return haystack.indexOf(query) !== -1
-                    }).slice(0, 60)
-                    const grouped = new Map()
-                    for (const entry of filtered) {
-                      const parts = asText(entry.relative).split(/[\\/]/)
-                      const dir = parts.length > 1 ? parts.slice(0, -1).join('/') : ''
-                      if (!grouped.has(dir)) grouped.set(dir, [])
-                      grouped.get(dir).push(entry)
-                    }
-                    const dirs = Array.from(grouped.keys()).filter((dir) => dir !== '').sort((left, right) => left.localeCompare(right))
-                    const renderRow = (entry) => {
-                      const checked = attachFiles.some((file) => file.path === entry.path)
-                      return h('label', { key: entry.path, className: 'dsh-cr-attach-row' + (checked ? ' is-checked' : '') },
-                        h('input', {
-                          type: 'checkbox',
-                          checked,
-                          onChange: () => toggleAttachment(root, entry),
-                        }),
-                        h('span', { className: 'dsh-cr-attach-name', title: entry.relative }, entry.name))
-                    }
-                    return h('details', {
-                      key: root.id,
-                      className: 'dsh-cr-attach-group',
-                      open: query !== '' ? true : undefined,
-                    },
-                    h('summary', { className: 'dsh-cr-attach-root' }, root.name + ' · ' + entries.length),
-                    filtered.length === 0
-                      ? h('p', { className: 'dsh-lb-empty-hint' }, state === undefined ? t('libraryLoading') : t('crAttachEmpty'))
-                      : h('div', { className: 'dsh-cr-attach-body' },
-                          (grouped.get('') || []).map(renderRow),
-                          dirs.map((dir) => h('details', {
-                            key: dir,
-                            className: 'dsh-cr-attach-dir',
-                            open: query !== '' ? true : undefined,
-                          },
-                          h('summary', null, dir + ' · ' + grouped.get(dir).length),
-                          grouped.get(dir).map(renderRow)))))
-                  })))
-        : null
-      const composerColumn = h('div', { className: 'dsh-cr-column' },
-        h('div', { className: 'dsh-cr-composer' },
-          attachPanel,
-          attachError === ''
-            ? null
-            : h('p', { className: 'dsh-cr-attach-error' }, attachError),
-          attachFiles.length === 0
-            ? null
-            : h('div', { className: 'dsh-cr-attach-chips' }, attachFiles.map((file) => h('span', {
-                key: file.path,
-                className: 'dsh-cr-attach-chip',
-                title: file.relative,
-              },
-              file.title,
-              h('button', {
-                type: 'button',
-                className: 'dsh-cr-attach-remove',
-                onClick: () => setAttachFiles((files) => files.filter((item) => item.path !== file.path)),
-              }, '×')))),
-          h('textarea', {
-            className: 'dsh-cr-textarea',
-            value: draft,
-            rows: 2,
-            placeholder: t('crPlaceholder'),
-            'aria-label': t('crPlaceholder'),
-            onChange: (event) => setDraft(event.target.value),
-            onKeyDown,
-          }),
-          h('div', { className: 'dsh-cr-composer-foot' },
-            h('button', {
-              type: 'button',
-              className: 'dsh-cr-attachbtn',
-              onClick: () => setAttachOpen((value) => !value),
-            }, '＋ ' + t('crAttachButton') + (attachFiles.length === 0 ? '' : ' · ' + attachFiles.length)),
-            h('button', {
-              type: 'button',
-              className: 'dsh-cr-attachbtn dsh-cr-cards',
-              disabled: classroom.busy === true,
-              title: t('crMakeCardsHint'),
-              onClick: () => { void actions.sendClassroom(CARD_PROMPT) },
-            }, t('crMakeCards')),
-            running
-              ? h('button', {
-                type: 'button',
-                className: 'dsh-cr-send dsh-cr-send--stop',
-                onClick: () => { void actions.stopClassroom() },
-              }, t('crStop'))
-              : h('button', {
-                type: 'button',
-                className: 'dsh-cr-send',
-                disabled: (draft.trim() === '' && attachFiles.length === 0) || classroom.busy === true || attachBusy,
-                onClick: send,
-              }, attachBusy ? t('crAttachReading') : t('crSend')))))
-      if (classroom.status !== 'ready') return null
-      return h('div', { className: 'dsh-cr-composer-wrap' },
-        h('div', { className: 'dsh-cr-composer-body' + composerClass }, composerColumn))
-    }, (previous, next) => previous.classroom.sessionId === next.classroom.sessionId
-      && previous.classroom.status === next.classroom.status
-      && previous.classroom.running === next.classroom.running
-      && previous.classroom.busy === next.classroom.busy
-      && previous.t === next.t
-      && previous.actions === next.actions
-      && previous.library === next.library
-      && previous.roots === next.roots
-      && previous.initialAttachments === next.initialAttachments
-      && previous.composerClass === next.composerClass)
-
-    const ClassroomOutline = React.memo(function ClassroomOutline(props) {
-      const { outline, outlineGroups, outlineWidth, outlineCollapsed, t, streamRef, classroomRef, onToggleCollapsed, onWidthChange } = props
-      const [activeHeading, setActiveHeading] = useState(null)
-      const [resizing, setResizing] = useState(false)
-      const widthRef = useRef(outlineWidth)
-      const pendingWidthRef = useRef(outlineWidth)
-      const frameRef = useRef(0)
-      const resizeRef = useRef(null)
-      useEffect(() => {
-        widthRef.current = outlineWidth
-      }, [outlineWidth])
-      useEffect(() => {
-        if (!resizing) return undefined
-        const body = document.body
-        const previousUserSelect = body === null || body === undefined ? '' : body.style.userSelect
-        if (body !== null && body !== undefined) body.style.userSelect = 'none'
-        const onMove = (event) => {
-          const start = resizeRef.current
-          if (start === null) return
-          const next = clampOutlineWidth(start.width + start.x - event.clientX)
-          widthRef.current = next
-          pendingWidthRef.current = next
-          if (frameRef.current !== 0) return
-          frameRef.current = window.requestAnimationFrame(() => {
-            frameRef.current = 0
-            if (classroomRef.current !== null) {
-              classroomRef.current.style.setProperty('--dsh-cr-outline-width', pendingWidthRef.current + 'px')
-            }
-          })
-        }
-        const onFinish = () => {
-          if (frameRef.current !== 0) {
-            window.cancelAnimationFrame(frameRef.current)
-            frameRef.current = 0
-          }
-          if (classroomRef.current !== null) {
-            classroomRef.current.style.setProperty('--dsh-cr-outline-width', widthRef.current + 'px')
-          }
-          setResizing(false)
-          resizeRef.current = null
-          saveOutlineWidth(widthRef.current)
-          onWidthChange(widthRef.current)
-        }
-        window.addEventListener('pointermove', onMove)
-        window.addEventListener('pointerup', onFinish)
-        window.addEventListener('pointercancel', onFinish)
-        return () => {
-          if (frameRef.current !== 0) {
-            window.cancelAnimationFrame(frameRef.current)
-            frameRef.current = 0
-          }
-          if (body !== null && body !== undefined) body.style.userSelect = previousUserSelect
-          window.removeEventListener('pointermove', onMove)
-          window.removeEventListener('pointerup', onFinish)
-          window.removeEventListener('pointercancel', onFinish)
-        }
-      }, [resizing, classroomRef, onWidthChange])
-      const startResize = (event) => {
-        if (event.button !== undefined && event.button !== 0) return
-        event.preventDefault()
-        pendingWidthRef.current = widthRef.current
-        resizeRef.current = { x: event.clientX, width: widthRef.current }
-        setResizing(true)
-      }
-      const nudge = (event) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return
-        event.preventDefault()
-        const next = event.key === 'Home'
-          ? OUTLINE_WIDTH_DEFAULT
-          : event.key === 'End'
-            ? OUTLINE_WIDTH_MAX
-            : clampOutlineWidth(widthRef.current + (event.key === 'ArrowLeft' ? 16 : -16))
-        widthRef.current = next
-        saveOutlineWidth(next)
-        onWidthChange(next)
-      }
-      const headingsKey = outline.items.map((item) => item.id).join('|')
-      useEffect(() => {
-        if (resizing || outlineCollapsed) return undefined
-        if (typeof IntersectionObserver !== 'function') return undefined
-        const root = streamRef.current
-        if (root === null || root === undefined || typeof root.querySelectorAll !== 'function') return undefined
-        const headings = Array.from(root.querySelectorAll('[id^="cr-h-"]'))
-        if (headings.length === 0) return undefined
-        const visible = new Map()
-        let pending = null
-        let timer = 0
-        const observer = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) visible.set(entry.target.id, entry.boundingClientRect === undefined ? 0 : entry.boundingClientRect.top)
-            else visible.delete(entry.target.id)
-          }
-          let next = null
-          let top = Infinity
-          for (const [id, position] of visible) {
-            if (position < top) {
-              top = position
-              next = id
-            }
-          }
-          if (next === null) return
-          pending = next
-          if (timer !== 0) clearTimeout(timer)
-          timer = setTimeout(() => {
-            timer = 0
-            const value = pending
-            pending = null
-            if (value !== null) setActiveHeading((previous) => previous === value ? previous : value)
-          }, 100)
-        }, { root, rootMargin: '0px 0px -70% 0px', threshold: 0 })
-        for (const heading of headings) observer.observe(heading)
-        return () => {
-          observer.disconnect()
-          if (timer !== 0) clearTimeout(timer)
-        }
-      }, [headingsKey, resizing, streamRef, outlineCollapsed])
-      if (outline.items.length === 0) return null
-      if (outlineCollapsed) {
-        return h('button', {
-          type: 'button',
-          className: 'dsh-cr-outline-reopen',
-          title: t('crOutlineExpand'),
-          'aria-label': t('crOutlineExpand'),
-          onClick: () => onToggleCollapsed(false),
-        }, '‹ ' + t('crOutline'))
-      }
-      return h('div', { className: 'dsh-cr-outline-shell' + (resizing ? ' is-resizing' : '') },
-        h('button', {
-          type: 'button',
-          className: 'dsh-cr-outline-resizer' + (resizing ? ' is-active' : ''),
-          role: 'separator',
-          tabIndex: 0,
-          'aria-orientation': 'vertical',
-          'aria-label': t('crOutlineResize'),
-          'aria-valuemin': OUTLINE_WIDTH_MIN,
-          'aria-valuemax': OUTLINE_WIDTH_MAX,
-          'aria-valuenow': outlineWidth,
-          onPointerDown: (event) => {
-            const target = event.currentTarget
-            if (target !== null && target !== undefined && typeof target.setPointerCapture === 'function') {
-              try {
-                target.setPointerCapture(event.pointerId)
-              } catch (error) {
-                // Pointer capture is best-effort; window listeners still finish the drag.
-              }
-            }
-            startResize(event)
-          },
-          onDoubleClick: () => {
-            widthRef.current = OUTLINE_WIDTH_DEFAULT
-            onWidthChange(OUTLINE_WIDTH_DEFAULT)
-            saveOutlineWidth(OUTLINE_WIDTH_DEFAULT)
-          },
-          onKeyDown: nudge,
-        }),
-        h('aside', { className: 'dsh-cr-outline', 'aria-label': t('crOutline') },
-          h('div', { className: 'dsh-cr-outline-head' },
-            h('p', { className: 'dsh-cr-outline-title' }, t('crOutline')),
-            h('button', {
-              type: 'button',
-              className: 'dsh-cr-outline-collapse',
-              title: t('crOutlineCollapse'),
-              'aria-label': t('crOutlineCollapse'),
-              onClick: () => onToggleCollapsed(true),
-            }, '»')),
-          h('nav', { className: 'dsh-cr-outline-list' }, outlineGroups.map((group) => h('div', {
-            key: 'group-' + group.messageIndex,
-            className: 'dsh-cr-outline-group' + (group === outlineGroups[0] ? '' : ' dsh-cr-outline-group--next'),
-          }, group.items.map((item) => h('button', {
-            key: item.id,
-            type: 'button',
-            className: 'dsh-cr-outline-item' + (item.id === activeHeading ? ' dsh-cr-outline-item--active' : ''),
-            style: { paddingLeft: ((item.level - 1) * 12) + 'px' },
-            onClick: () => {
-              setActiveHeading(item.id)
-              scrollToHeading(item.id, streamRef.current)
-            },
-          }, item.text))))),
-          outline.hidden > 0
-            ? h('p', { className: 'dsh-cr-outline-more' }, t('crOutlineMore', { count: outline.hidden }))
-            : null))
-    }, (previous, next) => previous.outline === next.outline
-      && previous.outlineGroups === next.outlineGroups
-      && previous.outlineWidth === next.outlineWidth
-      && previous.outlineCollapsed === next.outlineCollapsed
-      && previous.t === next.t
-      && previous.streamRef === next.streamRef
-      && previous.classroomRef === next.classroomRef)
-
-    function ClassroomPage(props) {
-      const { classroom, teacher, notice, models, t, actions, embedded, library, roots, initialAttachments } = props
-      const streamRef = useRef(null)
-      const outlineCacheRef = useRef(new Map())
-      const classroomRef = useRef(null)
-      const [outlineWidth, setOutlineWidth] = useState(readOutlineWidth)
-      const [outlineCollapsed, setOutlineCollapsed] = useState(readOutlineCollapsed)
-      useLayoutEffect(() => {
-        if (classroomRef.current !== null) {
-          classroomRef.current.style.setProperty('--dsh-cr-outline-width', outlineWidth + 'px')
-        }
-      }, [outlineWidth])
-      const toggleOutlineCollapsed = (next) => {
-        setOutlineCollapsed(next)
-        saveOutlineCollapsed(next)
-      }
-      useEffect(() => {
-        ensureKatexStylesheet()
-      }, [])
-      const messages = asArray(classroom.messages)
-      useLayoutEffect(() => {
-        const element = streamRef.current
-        if (element === null || element === undefined) return
-        element.scrollTop = element.scrollHeight
-      }, [classroom.sessionId, messages.length, streamRef])
-      const courseModel = normalizeTeacherModel(teacher && teacher.model)
-      const defaultModel = normalizeTeacherModel(models && models.default)
-      const sessionModel = normalizeTeacherModel(classroom.modelSelection) || defaultModel
-      const showModelHint = courseModel !== null && !sameModelSelection(courseModel, sessionModel)
-      const courseModelDisplay = modelSelectionDisplay(models, courseModel, t)
-      const modelHint = showModelHint
-        ? h('div', { className: 'dsh-cr-model-hint' },
-          h('span', { className: 'dsh-cr-model-hint-text' }, t('classroomModelHint', {
-            model: courseModelDisplay.model,
-            effort: courseModelDisplay.effort,
-          })),
-          h('button', {
-            type: 'button',
-            className: 'dsh-cr-model-apply',
-            onClick: () => { void actions.applyClassroomModel() },
-          }, t('classroomModelApply')))
-        : null
-      const outlineSignature = messages
-        .filter((message) => message !== null && message !== undefined && message.role === 'assistant' && message.streaming !== true)
-        .map((message) => message.id + ':' + message.text.length)
-        .join('|')
-      const outline = useMemo(() => deriveOutline(messages, outlineCacheRef.current), [outlineSignature])
-      const outlineGroups = useMemo(() => {
-        const groups = []
-        for (const item of outline.items) {
-          const current = groups.length === 0 ? null : groups[groups.length - 1]
-          if (current === null || current.messageIndex !== item.messageIndex) {
-            groups.push({ messageIndex: item.messageIndex, items: [item] })
-          } else {
-            current.items.push(item)
-          }
-        }
-        return groups
-      }, [outline])
-      const teacherName = teacher === null || teacher === undefined ? '' : teacher.name
-      const course = teacher === null || teacher === undefined ? '' : (teacher.course.trim() || teacher.name)
-      const noticeNode = notice === null || notice === undefined
-        ? null
-        : h('div', { className: 'dsh-lb-notice', role: 'status' },
-          h('span', null, t(notice.key, notice.params === undefined ? {} : notice.params)),
-          h(IconButton, { glyph: 'close', title: t('noticeDismiss'), onClick: actions.dismissNotice }))
-      let body
-      if (classroom.status === 'error') {
-        body = h('div', { className: 'dsh-cr-empty' },
-          h('p', { className: 'dsh-cr-empty-title' }, t('crError', {
-            message: classroom.error === null || classroom.error === undefined ? '' : classroom.error,
-          })),
-          h('button', {
-            type: 'button',
-            className: 'dsh-cr-start',
-            onClick: () => actions.closeClassroom(),
-          }, '← ' + t('crBack')))
-      } else if (classroom.status === 'opening') {
-        body = h('p', { className: 'dsh-cr-open' }, t('crOpening'))
-      } else if (messages.length === 0) {
-        body = classroom.busy === true
-          ? h('p', { className: 'dsh-cr-open' }, t('crStarting'))
-          : h('div', { className: 'dsh-cr-empty' },
-            h('p', { className: 'dsh-cr-empty-title' }, t('crEmptyTitle', { teacher: teacherName, unit: classroom.unitTitle })),
-            h('p', { className: 'dsh-cr-empty-hint' }, t('crEmptyHint')),
-            h('button', {
-              type: 'button',
-              className: 'dsh-cr-start',
-              onClick: () => { void actions.startClassroomLesson() },
-            }, t('crStart')))
-      } else {
-        body = h(ClassroomMessageList, { key: 'messages:' + classroom.sessionId, messages, teacher, t, actions, streamRef, running: classroom.running === true })
-      }
-      const outlineBodyClass = outline.items.length > 0
-        ? (outlineCollapsed ? ' dsh-cr-body--outline-collapsed' : ' dsh-cr-body--outline')
-        : ''
-      const outlineComposerClass = outline.items.length > 0
-        ? (outlineCollapsed ? ' dsh-cr-composer-body--outline-collapsed' : ' dsh-cr-composer-body--outline')
-        : ''
-      const outlineNode = outline.items.length === 0
-        ? null
-        : h(ClassroomOutline, {
-            key: 'outline:' + classroom.sessionId,
-            outline,
-            outlineGroups,
-            outlineWidth,
-            outlineCollapsed,
-            t,
-            streamRef,
-            classroomRef,
-            onToggleCollapsed: toggleOutlineCollapsed,
-            onWidthChange: setOutlineWidth,
-          })
-      const composer = h(ClassroomComposer, {
-        key: 'composer:' + classroom.sessionId,
-        classroom,
-        t,
-        actions,
-        library,
-        roots,
-        initialAttachments,
-        composerClass: outlineComposerClass,
-      })
-      return h('section', {
-        className: 'dsh-lb-classroom' + (embedded ? ' dsh-lb-classroom--embedded' : ''),
-        ref: classroomRef,
-        'aria-label': t('crTitle'),
-      },
-        h('header', { className: 'dsh-cr-head' },
-          embedded ? null : h('button', {
-            type: 'button',
-            className: 'dsh-cr-back',
-            onClick: () => actions.closeClassroom(),
-          }, '← ' + t('crBack')),
-          h('div', { className: 'dsh-cr-teacher' },
-            h(TeacherAvatar, { teacher, variant: 'classroom' }),
-            h('div', { className: 'dsh-cr-teacher-text' },
-              h('span', { className: 'dsh-cr-course' }, course),
-              h('span', { className: 'dsh-cr-unit' }, classroom.unitTitle === '全章' ? classroom.chapterTitle : classroom.chapterTitle + ' · ' + classroom.unitTitle))),
-          modelHint,
-          h('button', {
-            type: 'button',
-            className: 'dsh-cr-native',
-            title: t('crOpenNative'),
-            disabled: classroom.sessionId === null || classroom.sessionId === undefined,
-            onClick: () => actions.openNativeClassroom(classroom.sessionId),
-          }, t('crOpenNative')),
-          embedded ? h(IconButton, {
-            glyph: 'close',
-            title: t('formClose'),
-            onClick: () => actions.closeClassroom(),
-          }) : null),
-        h('div', { className: 'dsh-cr-body' + outlineBodyClass },
-          h('div', { className: 'dsh-cr-stream', ref: streamRef },
-            h('div', { className: 'dsh-cr-column' },
-              noticeNode,
-              body))),
-        outlineNode,
-        composer)
-    }
-
-    // ------------------------------------------------------------------
-    // Main page
     // ------------------------------------------------------------------
 
     // ------------------------------------------------------------------
@@ -12871,23 +11927,25 @@ window.__ModuleLoader__.load({
         ? Object.assign({}, classroom, { status: 'opening' })
         : classroom
 
+      // The classroom is the native Session view; this page only owns the short
+      // hand-over, so a failure shows here and nothing else does.
       if (teacher !== null && classroom !== null && classroom !== undefined
         && !launchFromHome
-        && (classroom.status === 'error' || (classroom.status === 'ready' && !openingHold))) {
+        && classroom.status === 'error') {
         const classroomTeacher = findTeacher(roster, classroom.teacherId) || teacher
-        const classroomPersona = personaOfTeacher(roster, classroomTeacher)
         return h('section', { className: 'dsh-lb-page dsh-lb-classroom-page', 'aria-label': t('crTitle') },
-          h(ClassroomPage, {
-            classroom,
-            teacher: courseAvatarView(classroomTeacher, classroomPersona),
-            notice,
-            models: snapshot.models,
-            t,
-            actions,
-            roots: classroomTeacher.roots,
-            library: snapshot.library[classroomTeacher.id],
-            initialAttachments: asArray((findSessionRecord(snapshot.archives[classroom.teacherId], classroom.sessionId) || {}).attachments),
-          }),
+          h('div', { className: 'dsh-cr-empty' },
+            h('p', { className: 'dsh-cr-empty-title' }, t('crError', { message: classroom.error || '' })),
+            h('button', {
+              type: 'button',
+              className: 'dsh-lb-btn dsh-lb-btn--primary',
+              onClick: () => { void actions.continueUnit(classroomTeacher.id, classroom.unitId) },
+            }, t('crRetry')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-lb-btn',
+              onClick: () => { actions.closeClassroom() },
+            }, t('crBack'))),
           dialogNode)
       }
 
@@ -13838,34 +12896,26 @@ window.__ModuleLoader__.load({
       '.dsh-cr-back:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-teacher{display:flex;align-items:center;gap:10px;min-width:0;}',
       '.dsh-cr-model-hint{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0;max-width:min(52vw,560px);padding:4px 8px 4px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent);color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:18px;}',
-      '.dsh-cr-model-hint-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.dsh-cr-model-apply{flex:none;padding:2px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;line-height:18px;cursor:pointer;}',
       '.dsh-cr-model-apply:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,transparent);}',
       '.dsh-cr-avatar{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-size:11px;font-weight:600;line-height:1;overflow:hidden;}',
-      '.dsh-cr-teacher-text{display:flex;flex-direction:column;min-width:0;}',
       '.dsh-cr-course{font-size:13.5px;line-height:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.dsh-cr-unit{font-size:11.5px;line-height:16px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.dsh-cr-body{display:flex;flex:1;justify-content:flex-start;gap:20px;min-width:0;min-height:0;padding:0 32px;box-sizing:border-box;}',
       '.dsh-cr-outline{display:flex;flex:none;flex-direction:column;gap:2px;width:200px;box-sizing:border-box;align-self:flex-start;position:sticky;top:0;max-height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:28px 12px 24px 24px;}',
       '.dsh-cr-outline-title{margin:0 0 8px;font-size:11.5px;line-height:18px;font-weight:600;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);}',
-      '.dsh-cr-outline-list{display:flex;flex-direction:column;gap:1px;min-width:0;}',
       '.dsh-cr-outline-group{display:flex;flex-direction:column;gap:1px;min-width:0;}',
-      '.dsh-cr-outline-group--next{margin-top:6px;border-top:1px solid var(--dsw-alias-border-l1);}',
       '.dsh-cr-outline-item{position:relative;display:block;width:100%;box-sizing:border-box;padding:3px 8px 3px 0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:1.6;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}',
       '.dsh-cr-outline-item:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-outline-item--active{color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-outline-item--active::before{content:"";position:absolute;right:0;top:3px;bottom:3px;width:2px;border-radius:1px;background:var(--dsw-alias-brand-primary);}',
-      '.dsh-cr-outline-more{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-stream{flex:1 1 auto;max-width:1000px;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;}',
       '.dsh-cr-column{width:100%;max-width:1000px;margin:0;padding:0 0 0 36px;box-sizing:border-box;}',
       '.dsh-cr-stream > .dsh-cr-column{display:flex;flex-direction:column;gap:28px;padding-top:28px;padding-bottom:36px;}',
       '.dsh-cr-open{margin:0;padding:40px 0;color:var(--dsw-alias-label-secondary);font-size:13px;}',
       '.dsh-cr-row{display:flex;gap:12px;min-width:0;}',
-      '.dsh-cr-row--user{justify-content:flex-end;}',
       '.dsh-cr-row--teacher{position:relative;gap:0;}',
       '.dsh-cr-row--teacher > .dsh-cr-avatar{position:absolute;left:-36px;top:2px;}',
-      '.dsh-cr-prose{flex:1;min-width:0;font-size:var(--dsw-font-markdown-base-font-size,1rem);line-height:1.9;overflow-wrap:anywhere;}',
-      '.dsh-cr-bubble{max-width:78%;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-label-primary);font-size:var(--dsw-font-markdown-base-font-size,1rem);line-height:1.75;overflow-wrap:anywhere;}',
       '.dsh-cr-md > :first-child{margin-top:0;}',
       '.dsh-cr-md > :last-child{margin-bottom:0;}',
       '.dsh-cr-md p{margin:0 0 12px;}',
@@ -13890,11 +12940,8 @@ window.__ModuleLoader__.load({
       '.dsh-cr-table tbody tr:last-child td{border-bottom:0;}',
       '.dsh-cr-table th{background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent);font-weight:600;}',
       '.dsh-cr-table code{white-space:nowrap;}',
-      '.dsh-cr-caret{display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;background:var(--dsw-alias-brand-primary);}',
       '.dsh-cr-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:40px 0 24px;}',
       '.dsh-cr-empty-title{margin:0;font-size:19px;line-height:1.6;font-weight:600;}',
-      '.dsh-cr-empty-hint{margin:0;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary);}',
-      '.dsh-cr-start{height:34px;padding:0 16px;border:0;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground,rgba(255,255,255,1));font:inherit;font-size:13px;cursor:pointer;}',
       '.dsh-cr-hint{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-composer-wrap{flex:none;padding:10px 0 20px;background:transparent;}',
       '.dsh-cr-composer-body{display:flex;justify-content:flex-start;gap:20px;padding:0 32px;box-sizing:border-box;}',
@@ -13905,25 +12952,14 @@ window.__ModuleLoader__.load({
       '.dsh-cr-textarea::placeholder{color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-composer-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;}',
       '.dsh-cr-attach{max-height:240px;overflow:auto;margin:0 0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-2);}',
-      '.dsh-cr-attach-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:12px;}',
-      '.dsh-cr-attach-count{margin-left:auto;color:var(--dsw-alias-label-secondary);font-size:10.5px;}',
-      '.dsh-cr-attach-close{width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:15px;cursor:pointer;}',
-      '.dsh-cr-attach-search{width:calc(100% - 20px);height:28px;margin:8px 10px 4px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:11px;}',
-      '.dsh-cr-attach-list{max-height:160px;overflow:auto;padding:4px 10px 8px;}',
       '.dsh-cr-attach-group{margin-top:6px;}',
-      '.dsh-cr-attach-root{margin:0 0 3px;color:var(--dsw-alias-label-secondary);font-size:10px;line-height:15px;}',
       '.dsh-cr-attach-row{display:flex;align-items:center;gap:6px;min-height:26px;padding:0 4px;border-radius:5px;color:var(--dsw-alias-label-primary);font-size:11px;cursor:pointer;}',
       '.dsh-cr-attach-row:hover,.dsh-cr-attach-row.is-checked{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);}',
       '.dsh-cr-attach-row input{width:12px;height:12px;accent-color:var(--dsw-alias-brand-primary);}',
-      '.dsh-cr-attach-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
-      '.dsh-cr-attach-chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;}',
       '.dsh-cr-attach-chip{display:inline-flex;align-items:center;gap:4px;max-width:260px;padding:3px 7px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-size:10px;line-height:15px;}',
-      '.dsh-cr-attach-remove{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:14px;cursor:pointer;}',
-      '.dsh-cr-attach-error{margin:0 0 6px;color:var(--dsw-alias-state-error-primary);font-size:10.5px;}',
       '.dsh-cr-attachbtn{height:26px;padding:0 9px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;}',
       '.dsh-cr-send{height:32px;min-width:64px;padding:0 14px;border:0;border-radius:10px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground,rgba(255,255,255,1));font:inherit;font-size:12.5px;cursor:pointer;}',
       '.dsh-cr-send:disabled{opacity:.4;cursor:default;}',
-      '.dsh-cr-send--stop{background:transparent;color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);}',
       '.dsh-cr-quiz{display:flex;flex-direction:column;gap:14px;margin:4px 0 14px;padding:14px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}',
       '.dsh-cr-quiz-title{margin:0;font-size:14px;line-height:1.5;font-weight:650;color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-quiz-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;}',
