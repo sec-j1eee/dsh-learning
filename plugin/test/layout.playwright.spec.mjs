@@ -78,7 +78,7 @@ body{margin:0;background:#0d0e11;color:#eee;font-family:system-ui,sans-serif;pad
 ${styles}
 </style></head><body>
 <div class="dsh-cr-walk"><div class="dsh-cr-walk-wide"><div class="dsh-cr-walk-grid">
-<div class="dsh-cr-walk-row"><span class="dsh-cr-walk-no">4</span><span class="dsh-cr-walk-code">void *mythread(void *arg) {</span><span class="dsh-cr-walk-note">start_routine 签名：void* 入参、void* 返回，正好匹配 create 的第 3 参数要求。</span></div>
+<div class="dsh-cr-walk-row"><span class="dsh-cr-walk-no">4</span><span class="dsh-cr-walk-code">void *mythread(void *arg) {</span><span class="dsh-cr-walk-grip"></span><span class="dsh-cr-walk-note">start_routine 签名：void* 入参、void* 返回，正好匹配 create 的第 3 参数要求。</span></div>
 </div></div></div>
 </body></html>`
 }
