@@ -1059,6 +1059,7 @@ window.__ModuleLoader__.load({
       visualKindSvg: '结构示意图',
       visualKindHtml: '交互动画',
       visualOpen: '新窗口打开',
+      visualLoad: '点击显示图形',
     }
 
     const en = {
@@ -1689,6 +1690,7 @@ window.__ModuleLoader__.load({
       visualKindSvg: 'Diagram',
       visualKindHtml: 'Interactive',
       visualOpen: 'Open in window',
+      visualLoad: 'Show figure',
     }
 
     // ------------------------------------------------------------------
@@ -8283,25 +8285,45 @@ window.__ModuleLoader__.load({
       return parseQuizBlock(text.slice(start, end + 1))
     }
 
+    /**
+     * messageId → text of that message, rebuilt once per node map.
+     *
+     * The repair action renders once per assistant message, and the chat store
+     * hands out a new value on every streamed token. Scanning every node from
+     * every row made that O(messages × nodes) per token — seconds of blocked
+     * main thread on a long classroom. One shared index keeps it O(nodes).
+     */
+    const messageTextIndex = { nodes: null, texts: new Map() }
+
+    function messageTextById(chat, messageId) {
+      const nodes = chat !== null && chat !== undefined ? chat.nodes : null
+      if (nodes === null || nodes === undefined || typeof nodes.values !== 'function') return ''
+      if (messageTextIndex.nodes !== nodes) {
+        const texts = new Map()
+        for (const node of nodes.values()) {
+          const data = node === null || node === undefined ? null : node.data
+          if (data === null || data === undefined) continue
+          const id = data.messageId
+          if (typeof id !== 'string' || id === '' || texts.has(id)) continue
+          texts.set(id, asArray(data.blocks)
+            .filter((block) => block !== null && block !== undefined && block.kind === 'text' && typeof block.text === 'string')
+            .map((block) => block.text)
+            .join('\n'))
+        }
+        messageTextIndex.nodes = nodes
+        messageTextIndex.texts = texts
+      }
+      return messageTextIndex.texts.get(messageId) || ''
+    }
+
     function BareQuizAction(props) {
       const messageId = typeof props.messageId === 'string' ? props.messageId : ''
       const useChat = typeof props.useChat === 'function' ? props.useChat : () => null
-      const chat = useChat((value) => value)
+      // Select the text, not the store: a string that does not change keeps this
+      // row from re-rendering on every streamed token.
+      const text = useChat((value) => messageTextById(value, messageId))
       const [open, setOpen] = useState(false)
-      let text = ''
-      if (messageId !== '' && chat !== null && chat !== undefined && chat.nodes !== null && chat.nodes !== undefined) {
-        for (const node of chat.nodes.values()) {
-          const data = node === null || node === undefined ? null : node.data
-          if (data === null || data === undefined) continue
-          if (data.messageId !== messageId) continue
-          text = asArray(data.blocks)
-            .filter((block) => block !== null && block !== undefined && block.kind === 'text' && typeof block.text === 'string')
-            .map((block) => block.text)
-            .join('\n')
-          break
-        }
-      }
-      const quiz = parseBareQuizText(text)
+      const quiz = parseBareQuizText(typeof text === 'string' ? text : '')
       if (quiz === null) return null
       const t = typeof props.t === 'function' ? props.t : (key) => key
       return h(React.Fragment, null,
@@ -9083,7 +9105,32 @@ window.__ModuleLoader__.load({
       const visual = props.visual
       const t = typeof props.t === 'function' ? props.t : (key) => key
       const [reported, setReported] = useState(0)
+      // Mount the frame only when the card is near the viewport. A classroom
+      // history can hold dozens of figures, and each iframe costs a document
+      // parse plus its own scripts — mounting them all at once froze the window
+      // for seconds on entry and again on the way out.
+      const [shown, setShown] = useState(false)
       const frameRef = useRef(null)
+      const holderRef = useRef(null)
+      useEffect(() => {
+        if (shown) return undefined
+        const holder = holderRef.current
+        if (holder === null || holder === undefined) return undefined
+        if (typeof IntersectionObserver !== 'function') {
+          setShown(true)
+          return undefined
+        }
+        const observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue
+            setShown(true)
+            observer.disconnect()
+            return
+          }
+        }, { rootMargin: '320px 0px' })
+        observer.observe(holder)
+        return () => observer.disconnect()
+      }, [shown])
       useEffect(() => {
         function onMessage(event) {
           const frame = frameRef.current
@@ -9106,15 +9153,16 @@ window.__ModuleLoader__.load({
       const fixed = visual.height > 0 ? visual.height : (visual.full === true ? 480 : 0)
       const height = fixed > 0 ? fixed : (reported > 0 ? reported : 360)
       const label = visual.kind === 'svg' ? t('visualKindSvg') : t('visualKindHtml')
-      return h('figure', { className: 'dsh-cr-visual' },
-        h('iframe', {
-          ref: frameRef,
-          className: 'dsh-cr-visual-frame',
-          title: label,
-          sandbox: 'allow-scripts',
-          srcDoc: body,
-          style: { height: height + 'px' },
-        }),
+      return h('figure', { className: 'dsh-cr-visual', ref: holderRef },
+        shown
+          ? visualIframeNode(visual, body, height, label, frameRef)
+          : h('button', {
+              type: 'button',
+              className: 'dsh-cr-visual-hold',
+              title: label,
+              style: { height: height + 'px' },
+              onClick: () => setShown(true),
+            }, h('span', { className: 'dsh-cr-visual-hold-label' }, t('visualLoad'))),
         h('div', { className: 'dsh-cr-visual-bar' },
           h('span', { className: 'dsh-cr-visual-chip' }, label),
           h('button', {
@@ -9122,6 +9170,18 @@ window.__ModuleLoader__.load({
             className: 'dsh-cr-visual-open',
             onClick: () => { openVisualWindow(visual) },
           }, t('visualOpen'))))
+    }
+
+    /** One mounted figure: the sandboxed frame itself, built only when shown. */
+    function visualIframeNode(visual, body, height, label, frameRef) {
+      return h('iframe', {
+        ref: frameRef,
+        className: 'dsh-cr-visual-frame',
+        title: label,
+        sandbox: 'allow-scripts',
+        srcDoc: body,
+        style: { height: height + 'px' },
+      })
     }
 
     /** Fence entry point; a streaming, invalid or oversized payload keeps its code block. */
@@ -13810,6 +13870,8 @@ window.__ModuleLoader__.load({
       '.dsh-cr-visual-chip{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-visual-open{height:22px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;cursor:pointer;}',
       '.dsh-cr-visual-open:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);}',
+      '.dsh-cr-visual-hold{display:flex;align-items:center;justify-content:center;width:100%;border:1px dashed var(--dsw-alias-border-l2);border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 40%,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer;}',
+      '.dsh-cr-visual-hold:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-brand-primary);}',
       '.dsh-cr-walk-ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--dsw-alias-label-secondary);}',
       '@media (max-width:860px){.dsh-cr-walk-wide{display:none;}.dsh-cr-walk-narrow{display:flex;flex-direction:column;gap:12px;}}',
       '@media (max-width:1180px){.dsh-cr-outline{display:none;}}',
@@ -14022,10 +14084,12 @@ window.__ModuleLoader__.load({
         buildVisualDoc,
         VisualFrame,
         VisualFence,
+        visualIframeNode,
         buildPrompt,
         parseWalkthrough,
         WalkthroughBlock,
         codeTokens,
+        messageTextById,
       },
       inject: [
         'slots',
@@ -14133,11 +14197,15 @@ window.__ModuleLoader__.load({
         function NativeClassroomTools(props) {
           const sessionId = props.sessionId
           const snapshot = useNativeSnapshot()
+          const [mode, setMode] = useState(null)
           const useChat = typeof props.useChat === 'function' ? props.useChat : () => null
-          const chat = useChat((value) => value)
+          // The chat value is only needed while the outline dialog is open; the
+          // store hands out a new object on every streamed token, so selecting
+          // it unconditionally re-rendered this header constantly.
+          const outlineWanted = mode === 'outline'
+          const chat = useChat((value) => (outlineWanted ? value : null))
           const context = findClassroomSessionContext(snapshot, sessionId)
           const contextKey = context === null ? '' : context.teacher.id + ':' + context.unit.id
-          const [mode, setMode] = useState(null)
           const [selected, setSelected] = useState([])
           const [resourceQuery, setResourceQuery] = useState('')
           const [sending, setSending] = useState(false)

@@ -136,13 +136,23 @@ test('visual frame renders a sandboxed document with theme tokens and a height r
   const frame = plugin.__test.VisualFrame({ visual, t: (key) => key })
   assert.equal(frame.type, 'figure')
   assert.equal(frame.props.className, 'dsh-cr-visual')
-  const [iframe, bar] = frame.props.children
+  // Until the card scrolls near the viewport it shows a placeholder, not an
+  // iframe: a history full of figures must not mount dozens of documents.
+  const [placeholder, bar] = frame.props.children
+  assert.equal(placeholder.type, 'button')
+  assert.equal(placeholder.props.className, 'dsh-cr-visual-hold')
+  assert.equal(placeholder.props.style.height, '360px')
+  assert.deepEqual(placeholder.props.children[0].props.children, ['visualLoad'])
+  assert.deepEqual(bar.props.children[0].props.children, ['visualKindSvg'])
+  assert.deepEqual(bar.props.children[1].props.children, ['visualOpen'])
+
+  // The frame node itself keeps the sandbox contract.
+  const iframe = plugin.__test.visualIframeNode(visual, doc, 360, 'svg', { current: null })
   assert.equal(iframe.type, 'iframe')
   assert.equal(iframe.props.sandbox, 'allow-scripts')
   assert.equal(iframe.props.srcDoc, doc)
   assert.equal(iframe.props.style.height, '360px')
-  assert.deepEqual(bar.props.children[0].props.children, ['visualKindSvg'])
-  assert.deepEqual(bar.props.children[1].props.children, ['visualOpen'])
+
   const full = plugin.__test.parseVisual('html', '<!doctype html><html><body>x</body></html>')
   assert.equal(plugin.__test.buildVisualDoc(full), full.source)
   assert.equal(plugin.__test.VisualFrame({ visual: full, t: (key) => key }).props.children[0].props.style.height, '480px')
