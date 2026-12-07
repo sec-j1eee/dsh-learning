@@ -9258,7 +9258,10 @@ window.__ModuleLoader__.load({
         window.addEventListener('message', onMessage)
         return () => window.removeEventListener('message', onMessage)
       }, [])
-      const body = useMemo(() => buildVisualDoc(visual), [visual])
+      // Build the frame document only once the card is about to be shown: the
+      // build reads the host palette (a forced style resolution) and assembles
+      // the whole document, which is wasted work for figures still off screen.
+      const body = useMemo(() => (shown ? buildVisualDoc(visual) : ''), [visual, shown])
       const fixed = visual.height > 0 ? visual.height : (visual.full === true ? 480 : 0)
       const height = fixed > 0 ? fixed : (reported > 0 ? reported : 360)
       const label = visual.kind === 'svg' ? t('visualKindSvg') : t('visualKindHtml')
