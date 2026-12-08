@@ -56,6 +56,42 @@ test('markdown preview parser recognizes headings and lists', () => {
   assert.ok(blocks.some((block) => block.kind === 'list' && block.items.length === 2))
 })
 
+test('fill-in blanks are not emphasis and do not swallow the math around them', () => {
+  const plugin = loadClient()
+  const body = JSON.stringify({
+    title: '5.10 圆排列 · 检查点',
+    questions: [{
+      type: 'fill_blank',
+      stem: '圆排列的解空间是____树，叶结点数为____；第一个圆圆心固定为 0 后，整排左端点恒为____；'
+        + '下界判据是 $\\text{centerx}+r_t+$____$<min$。',
+      blanks: 4,
+    }],
+  })
+  const quiz = plugin.__test.parseQuizBlock(body)
+  const nodes = plugin.__test.renderInlineMarkdown(quiz.items[0].prompt, 'q')
+
+  const tex = []
+  const text = []
+  const walk = (node) => {
+    if (typeof node === 'string') { text.push(node); return }
+    if (Array.isArray(node)) { for (const item of node) walk(item); return }
+    const name = typeof node.type === 'function' ? node.type.name : String(node.type)
+    if (name === 'MathSpan') { tex.push(node.props.tex); return }
+    assert.notStrictEqual(name, 'em', 'a blank run must not start emphasis')
+    walk(node.props === undefined ? [] : node.props.children)
+  }
+  walk(nodes)
+
+  assert.deepEqual(tex, ['\\text{centerx}+r_t+', '<min'])
+  assert.ok(text.join('').includes('恒为____；'), 'the blanks stay literal')
+
+  // Single underscores still italicise, and asterisks still bold.
+  const em = plugin.__test.renderInlineMarkdown('这是 _重点_ 内容', 'e')
+  assert.ok(em.some((node) => typeof node === 'object' && node.type === 'em'))
+  const strong = plugin.__test.renderInlineMarkdown('这是 **重点** 内容', 'e')
+  assert.ok(strong.some((node) => typeof node === 'object' && node.type === 'strong'))
+})
+
 test('walkthrough code tokens highlight structure without colouring every word', () => {
   const plugin = loadClient()
   const tokens = plugin.__test.codeTokens('if cw > bestw then      // 叶结点', 'pseudo')

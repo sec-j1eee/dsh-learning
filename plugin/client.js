@@ -7893,7 +7893,15 @@ window.__ModuleLoader__.load({
           }
         }
         if (character === '*' || character === '_') {
-          const end = source.indexOf(character, index + 1)
+          // A run of underscores is a fill-in blank, not emphasis: treating the
+          // last `_` of `____` as an opening delimiter used to italicise the
+          // text after it and swallow the math that followed.
+          const underscore = character === '_'
+          const isolated = !underscore || (source[index - 1] !== '_' && source[index + 1] !== '_')
+          let end = isolated ? source.indexOf(character, index + 1) : -1
+          while (end !== -1 && underscore && (source[end - 1] === '_' || source[end + 1] === '_')) {
+            end = source.indexOf(character, end + 1)
+          }
           if (end > index + 1 && !/\s/.test(source[index + 1]) && !/\s/.test(source[end - 1])) {
             flush()
             counter += 1
@@ -13244,6 +13252,7 @@ window.__ModuleLoader__.load({
         codeTokens,
         messageTextById,
         clampWalkNoteWidth,
+        renderInlineMarkdown,
       },
       inject: [
         'slots',
