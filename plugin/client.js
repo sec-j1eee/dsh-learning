@@ -8871,8 +8871,61 @@ window.__ModuleLoader__.load({
      * base styles and the height reporter. Fragments only — a payload that is
      * already a full document is left alone and gets a fixed height instead.
      */
+    /**
+     * A figure runs in its own sandboxed document, which has no KaTeX: `$…$`
+     * inside its markup would show as raw source. Labels are flattened to plain
+     * Unicode instead, while the prose around the figure keeps real math.
+     */
+    const VISUAL_MATH_MAP = [
+      [/\\to\b|\\rightarrow\b/g, '→'],
+      [/\\leftarrow\b/g, '←'],
+      [/\\le\b|\\leq\b/g, '≤'],
+      [/\\ge\b|\\geq\b/g, '≥'],
+      [/\\ne\b|\\neq\b/g, '≠'],
+      [/\\times\b/g, '×'],
+      [/\\cdot\b/g, '·'],
+      [/\\pm\b/g, '±'],
+      [/\\infty\b/g, '∞'],
+      [/\\lfloor\b/g, '⌊'],
+      [/\\rfloor\b/g, '⌋'],
+      [/\\lceil\b/g, '⌈'],
+      [/\\rceil\b/g, '⌉'],
+      [/\\sum\b/g, 'Σ'],
+      [/\\in\b/g, '∈'],
+      [/\\alpha\b/g, 'α'],
+      [/\\beta\b/g, 'β'],
+      [/\\gamma\b/g, 'γ'],
+      [/\\lambda\b/g, 'λ'],
+      [/\\mu\b/g, 'μ'],
+      [/\\pi\b/g, 'π'],
+      [/\\sigma\b/g, 'σ'],
+      [/\\theta\b/g, 'θ'],
+      [/\\omega\b/g, 'ω'],
+    ]
+
+    function plainMathFromTex(tex) {
+      let text = String(tex)
+      text = text.replace(/\\text\s*\{([^{}]*)\}/g, '$1')
+      text = text.replace(/\\mathrm\s*\{([^{}]*)\}/g, '$1')
+      text = text.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
+      text = text.replace(/\\sqrt\s*([A-Za-z0-9])/g, '√$1')
+      text = text.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
+      for (const pattern of VISUAL_MATH_MAP) text = text.replace(pattern[0], pattern[1])
+      text = text.replace(/\\([A-Za-z]+)/g, '$1')
+      text = text.replace(/\\[,;:! ]/g, ' ')
+      text = text.replace(/[{}]/g, '')
+      return text.replace(/\s+/g, ' ').trim()
+    }
+
+    /** Flatten `$…$` and `\(…\)` spans in a figure's markup to plain text. */
+    function demathVisualSource(source) {
+      return asText(source)
+        .replace(/\$([^$\n]{1,200})\$/g, (match, tex) => plainMathFromTex(tex))
+        .replace(/\\\(([^\n]{1,200}?)\\\)/g, (match, tex) => plainMathFromTex(tex))
+    }
+
     function buildVisualDoc(visual) {
-      if (visual.full === true) return visual.source
+      if (visual.full === true) return demathVisualSource(visual.source)
       const tokens = visualThemeTokens()
       const vars = [
         '--fg:' + tokens.fg,
@@ -8914,7 +8967,7 @@ window.__ModuleLoader__.load({
         + 'window.addEventListener("load",report);'
         + 'if(window.ResizeObserver){new ResizeObserver(report).observe(document.body);}'
         + 'setTimeout(report,0);setTimeout(report,180);setTimeout(report,400);})();</script>'
-      return head + visual.source + tail + '</body></html>'
+      return head + demathVisualSource(visual.source) + tail + '</body></html>'
     }
 
     /** Open one visual in its own window; blob URLs keep it self-contained. */

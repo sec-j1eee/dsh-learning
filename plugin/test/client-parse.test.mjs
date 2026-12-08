@@ -168,6 +168,26 @@ test('walkthrough note column is resizable and the width is bounded', () => {
   assert.ok(classes.filter((name) => name === 'dsh-cr-walk-grip').length >= 1, 'each row carries a grip')
 })
 
+test('figure markup has its math flattened to unicode, since the frame has no KaTeX', () => {
+  const plugin = loadClient()
+  const svg = '<svg viewBox="0 0 800 200">'
+    + '<text x="20" y="40">可连续表示 $[1,\\ r-1]=[1,3]$</text>'
+    + '<text x="20" y="80">$x[2]$ 只能取 $x[1]+1,\\ r$=[2,4]</text>'
+    + '<text x="20" y="120">$\\sqrt{2} \\le 2 \\to 3$</text>'
+    + '</svg>'
+  const doc = plugin.__test.buildVisualDoc(plugin.__test.parseVisual('svg', svg))
+  const body = doc.slice(doc.indexOf('<body>'), doc.indexOf('<script>'))
+  assert.ok(body.includes('可连续表示 [1, r-1]=[1,3]'))
+  assert.ok(body.includes('x[2] 只能取 x[1]+1, r=[2,4]'))
+  assert.ok(body.includes('√(2) ≤ 2 → 3'))
+  assert.ok(!body.includes('$'), 'no dollar delimiters survive in the figure')
+  assert.ok(!body.includes('\\'), 'no TeX backslashes survive in the figure')
+
+  // Prose outside a figure keeps real math.
+  const nodes = plugin.__test.renderInlineMarkdown('上界是 $r+1$', 'p')
+  assert.ok(nodes.some((node) => typeof node === 'object' && node.type.name === 'MathSpan'))
+})
+
 test('visual fence parses raw svg/html and refuses external or oversized payloads', () => {
   const plugin = loadClient()
   const svg = '<svg viewBox="0 0 760 400"><rect x="1" y="1" width="10" height="10"/></svg>'
