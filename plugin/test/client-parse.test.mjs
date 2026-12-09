@@ -188,6 +188,18 @@ test('figure markup has its math flattened to unicode, since the frame has no Ka
   assert.ok(nodes.some((node) => typeof node === 'object' && node.type.name === 'MathSpan'))
 })
 
+test('figure document crops vertical white space without changing the scale', () => {
+  const plugin = loadClient()
+  const svg = '<svg viewBox="0 0 760 460"><text x="40" y="40">标题</text></svg>'
+  const doc = plugin.__test.buildVisualDoc(plugin.__test.parseVisual('svg', svg))
+  assert.ok(doc.includes('getBBox'), 'the document measures its drawing')
+  assert.ok(doc.includes('svg.setAttribute("viewBox"'), 'it rewrites the viewBox')
+  // The crop must keep x/width: only y and height may change, otherwise the
+  // drawing would rescale to fill the card width and grow even taller.
+  assert.ok(doc.includes('[vb.x,top,vb.width,height].join(" ")'), 'only y/height are rewritten')
+  assert.ok(doc.includes('dsh-visual-height'), 'it still reports its height')
+})
+
 test('visual fence parses raw svg/html and refuses external or oversized payloads', () => {
   const plugin = loadClient()
   const svg = '<svg viewBox="0 0 760 400"><rect x="1" y="1" width="10" height="10"/></svg>'

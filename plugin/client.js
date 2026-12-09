@@ -8961,12 +8961,24 @@ window.__ModuleLoader__.load({
         + 'svg{max-width:100%;height:auto;display:block;}'
         + 'button{font:inherit;}'
         + '</style></head><body>'
-      const tail = '<script>(function(){function report(){'
-        + 'var box=document.body;var h=Math.ceil(Math.max(box.scrollHeight,box.getBoundingClientRect().height));'
+      // Crop the vertical white space: a viewBox taller than the drawing makes a
+      // tall card with an empty bottom. Only `y`/`height` move, so the drawing's
+      // horizontal scale (and therefore its text size) stays exactly the same.
+      const tail = '<script>(function(){'
+        + 'function fit(){var svg=document.querySelector("svg");'
+        + 'if(!svg||typeof svg.getBBox!=="function"||!svg.viewBox||!svg.viewBox.baseVal)return;'
+        + 'try{var vb=svg.viewBox.baseVal;var b=svg.getBBox();'
+        + 'if(!(b.width>0&&b.height>0)||!(vb.height>0))return;var pad=8;'
+        + 'var top=Math.max(0,Math.min(b.y-pad,vb.y+vb.height));'
+        + 'var bottom=Math.min(vb.y+vb.height,Math.max(b.y+b.height+pad,top+1));'
+        + 'var height=Math.min(vb.height,bottom-top);'
+        + 'if(height<vb.height-1){svg.setAttribute("viewBox",[vb.x,top,vb.width,height].join(" "));}}catch(e){}}'
+        + 'function report(){var box=document.body;var h=Math.ceil(Math.max(box.scrollHeight,box.getBoundingClientRect().height));'
         + 'if(h>0){parent.postMessage({kind:"dsh-visual-height",height:h},"*");}}'
-        + 'window.addEventListener("load",report);'
+        + 'function boot(){fit();report();setTimeout(report,60);setTimeout(report,240);}'
+        + 'window.addEventListener("load",boot);'
         + 'if(window.ResizeObserver){new ResizeObserver(report).observe(document.body);}'
-        + 'setTimeout(report,0);setTimeout(report,180);setTimeout(report,400);})();</script>'
+        + 'setTimeout(boot,0);setTimeout(boot,180);setTimeout(boot,400);})();</script>'
       return head + demathVisualSource(visual.source) + tail + '</body></html>'
     }
 
