@@ -4263,16 +4263,17 @@ window.__ModuleLoader__.load({
         }
         const openingWithFiles = openingReference === '' ? openingPrompt : openingPrompt + '\n\n' + openingReference
         traceMark('start-work')
-        let workspaceId
-        try {
+        // Attaching a workspace costs a host round trip (0.5–7 s measured on
+        // this machine) and only a *new* Session needs its id, so continuing an
+        // existing classroom never pays for it.
+        let workspaceId = null
+        const ensureWorkspace = async () => {
+          if (workspaceId !== null) return workspaceId
           const view = await ctx.workspaces.create({ path: teacher.workspace })
-          traceMark('workspace')
           workspaceId = view && view.workspaceId ? view.workspaceId : null
           if (!workspaceId) throw new Error('workspace unavailable')
-        } catch (error) {
-          classroomPatch({ status: 'error', error: messageOf(error) })
-          report('noticeWorkspaceFailed', { message: messageOf(error) })
-          return
+          traceMark('workspace')
+          return workspaceId
         }
         let reference = null
         let created = false
@@ -4295,7 +4296,8 @@ window.__ModuleLoader__.load({
           }
         }
         const createFreshSession = async () => {
-          const sessionId = await ctx.sessions.create({ workspaceId, agentPreset: 'learning' })
+          const attachId = await ensureWorkspace()
+          const sessionId = await ctx.sessions.create({ workspaceId: attachId, agentPreset: 'learning' })
           reference = ctx.sessions.retain(sessionId, { source: CLASSROOM_SOURCE, connection: true })
           await reference.ready
           created = true
@@ -4350,7 +4352,13 @@ window.__ModuleLoader__.load({
           return
         }
         try {
-          await ctx.workspaces.unarchiveSession(reference.sessionId)
+          // Background: a live session does not need this, and the registry call
+        // took 0.4–1.6 s in the trace.
+        try {
+          void Promise.resolve(ctx.workspaces.unarchiveSession(reference.sessionId)).catch(() => {})
+        } catch (error) {
+          // Unarchive is idempotent; a race may still throw.
+        }
         traceMark('unarchive')
         } catch (error) {
           console.warn('learning: classroom session unarchive skipped', error)
