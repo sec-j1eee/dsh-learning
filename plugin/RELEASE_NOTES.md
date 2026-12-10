@@ -1,5 +1,14 @@
 # 学习板块 1.2.0
 
+## 1.2.23
+
+- 进课堂不再等一串宿主往返：**只要知道 Session id 就先切到原生视图**，之后再做 retain / 解除归档 /
+  写档案 / 设模型 / 发开场指令，最后不再重复切一次；
+- 新增 `POST /client-trace`：客户端把一次「打开课堂」的分段耗时（view / workspace / session /
+  unarchive / model / prompt / total）追加到 `$DSH_HOME/data/learning-board/client-trace.log`，
+  文件上限 300 行，用于定位慢在哪一步；
+- 版本 `1.2.23`。
+
 ## 1.2.22
 
 - 图形卡片不再固定高度：生成文档时先量一次 `svg.getBBox()`，把 viewBox 的**下边界收到实际画到的位置**

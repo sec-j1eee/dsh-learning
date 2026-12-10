@@ -4207,6 +4207,38 @@ window.__ModuleLoader__.load({
         }
         closeClassroom(false)
         const classroomMode = mode === 'review' ? 'review' : 'main'
+        // The native view IS the classroom, so open it as soon as the Session id
+        // is known — before any host round trip — and keep measuring the rest.
+        const traceStart = typeof performance !== 'undefined' && typeof performance.now === 'function'
+          ? performance.now()
+          : 0
+        const tracePhases = []
+        const traceMark = (name) => {
+          if (traceStart === 0) return
+          tracePhases.push(name + ':' + Math.round(performance.now() - traceStart))
+        }
+        const traceFlush = (status) => {
+          if (traceStart === 0) return
+          try {
+            void apiSend('POST', '/client-trace', {
+              kind: 'classroom-open',
+              teacherId,
+              unitId,
+              status,
+              total: Math.round(performance.now() - traceStart),
+              phases: tracePhases,
+            })
+          } catch (error) {
+            // Tracing is diagnostic only.
+          }
+        }
+        const knownSessionId = preCreated
+          ? preCreatedSessionId
+          : (typeof found.unit.sessionId === 'string' && found.unit.sessionId !== '' ? found.unit.sessionId : null)
+        if (knownSessionId !== null) {
+          openNativeClassroom(knownSessionId)
+          traceMark('view')
+        }
         const openingPrompt = buildPrompt(teacher, personaOfTeacher(state.roster, teacher), archive, found.chapter, found.unit, classroomMode)
         patch({
           classroom: {
@@ -4230,9 +4262,11 @@ window.__ModuleLoader__.load({
           }
         }
         const openingWithFiles = openingReference === '' ? openingPrompt : openingPrompt + '\n\n' + openingReference
+        traceMark('start-work')
         let workspaceId
         try {
           const view = await ctx.workspaces.create({ path: teacher.workspace })
+          traceMark('workspace')
           workspaceId = view && view.workspaceId ? view.workspaceId : null
           if (!workspaceId) throw new Error('workspace unavailable')
         } catch (error) {
@@ -4248,6 +4282,7 @@ window.__ModuleLoader__.load({
           try {
             reference = ctx.sessions.retain(wanted, { source: CLASSROOM_SOURCE, connection: true })
             await reference.ready
+            traceMark('session')
           } catch (error) {
             retainError = error
             console.error('learning: classroom session unavailable', error)
@@ -4316,6 +4351,7 @@ window.__ModuleLoader__.load({
         }
         try {
           await ctx.workspaces.unarchiveSession(reference.sessionId)
+        traceMark('unarchive')
         } catch (error) {
           console.warn('learning: classroom session unarchive skipped', error)
         }
@@ -4365,6 +4401,7 @@ window.__ModuleLoader__.load({
             if (!isConflict(error)) throw error
           }
           const applied = await applyCourseModel(teacher, session.sessionId)
+          traceMark('model')
           if (applied) classroomPatch({ modelSelection: normalizeTeacherModel(teacher.model) })
           await promptClassroom(openingWithFiles)
         } else if (preCreated) {
@@ -4381,7 +4418,9 @@ window.__ModuleLoader__.load({
           }
           if (openingReference !== '') await promptClassroom(openingReference)
         }
-        openNativeClassroom(session.sessionId)
+        if (knownSessionId !== session.sessionId) openNativeClassroom(session.sessionId)
+        traceMark('view-final')
+        traceFlush('ok')
         if (typeof window !== 'undefined') {
           window.setTimeout(() => {
             if (classroomRuntime === runtime) closeClassroom(false)

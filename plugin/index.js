@@ -2533,6 +2533,26 @@ async function handleRequest(request, response, ctx) {
     return
   }
 
+  // Phase timings posted by the browser half when a classroom is opened. Kept
+  // as a bounded append-only log under the plugin's data directory so a slow
+  // open can be attributed to a specific host round trip.
+  if (route === '/client-trace' && method === 'POST') {
+    const body = await readBody(request)
+    try {
+      const directory = join(dshHome(), 'data', 'learning-board')
+      await fs.mkdir(directory, { recursive: true })
+      const file = join(directory, 'client-trace.log')
+      await fs.appendFile(file, JSON.stringify(body).slice(0, 4000) + '\n', 'utf8')
+      const text = await fs.readFile(file, 'utf8')
+      const lines = text.split('\n').filter((line) => line !== '')
+      if (lines.length > 300) await fs.writeFile(file, lines.slice(-150).join('\n') + '\n', 'utf8')
+    } catch (error) {
+      // Diagnostics must never fail the request.
+    }
+    sendJson(response, 200, { ok: true })
+    return
+  }
+
   if (route === '/quizzes' && method === 'GET') {
     const workspace = await workspaceDirectory(url.searchParams.get('workspace'))
     const directory = quizDirectory(workspace)
