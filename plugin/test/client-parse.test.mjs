@@ -205,6 +205,26 @@ test('a blank inside a formula is shown plainly instead of as a KaTeX error', ()
   assert.equal(normal.props.plain, false)
 })
 
+test('a draft write does not enumerate storage on every keystroke', () => {
+  const store = new Map()
+  let keyCalls = 0
+  const localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)) },
+    removeItem: (key) => { store.delete(key) },
+    key: (index) => { keyCalls += 1; const keys = Array.from(store.keys()); return index < keys.length ? keys[index] : null },
+    get length() { return store.size },
+  }
+  const plugin = loadClient({ window: { localStorage } })
+  const key = plugin.__test.quizDraftKeyOf('session-1', '{"title":"t","questions":[]}')
+
+  for (let index = 0; index < 10; index += 1) {
+    plugin.__test.writeQuizDraft(key, { 0: 'x'.repeat(index + 1) }, false)
+  }
+  assert.equal(keyCalls, 0, 'typing must not walk the whole storage')
+  assert.equal(JSON.parse(localStorage.getItem(key)).answers[0], 'xxxxxxxxxx')
+})
+
 test('quiz drafts survive an unmount and are cleared once submitted', () => {
   const store = new Map()
   const localStorage = {

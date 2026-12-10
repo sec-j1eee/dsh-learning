@@ -8245,6 +8245,52 @@ window.__ModuleLoader__.load({
       }
     }
 
+    let quizDraftWrites = 0
+    let quizKeystrokeTraceAt = 0
+
+    /** Log a keystroke that took long enough to feel, at most once a second. */
+    function reportSlowQuizKeystroke(milliseconds, index, length) {
+      const now = Date.now()
+      if (now - quizKeystrokeTraceAt < 1000) return
+      quizKeystrokeTraceAt = now
+      try {
+        void apiSend('POST', '/client-trace', {
+          kind: 'quiz-keystroke',
+          ms: Math.round(milliseconds),
+          slot: index,
+          length,
+          drafts: quizDraftWrites,
+          storageKeys: (() => {
+            try {
+              return window.localStorage.length
+            } catch (error) {
+              return -1
+            }
+          })(),
+        })
+      } catch (error) {
+        // Diagnostics only.
+      }
+    }
+
+    /** Evict the oldest drafts. Enumerating storage is O(size), so it runs rarely. */
+    function sweepQuizDrafts() {
+      try {
+        const drafts = []
+        const total = window.localStorage.length
+        for (let index = 0; index < total; index += 1) {
+          const name = window.localStorage.key(index)
+          if (typeof name === 'string' && name.indexOf(QUIZ_DRAFT_PREFIX) === 0) drafts.push(name)
+        }
+        if (drafts.length <= QUIZ_DRAFT_LIMIT) return
+        for (const name of drafts.slice(0, drafts.length - QUIZ_DRAFT_LIMIT)) {
+          window.localStorage.removeItem(name)
+        }
+      } catch (error) {
+        // Storage is optional.
+      }
+    }
+
     function writeQuizDraft(key, answers, submitted) {
       if (key === '') return
       try {
@@ -8254,16 +8300,11 @@ window.__ModuleLoader__.load({
           return
         }
         window.localStorage.setItem(key, JSON.stringify({ answers: empty ? {} : answers, submitted: submitted === true }))
-        const drafts = []
-        for (let index = 0; index < window.localStorage.length; index += 1) {
-          const name = window.localStorage.key(index)
-          if (typeof name === 'string' && name.indexOf(QUIZ_DRAFT_PREFIX) === 0) drafts.push(name)
-        }
-        if (drafts.length > QUIZ_DRAFT_LIMIT) {
-          for (const name of drafts.slice(0, drafts.length - QUIZ_DRAFT_LIMIT)) {
-            window.localStorage.removeItem(name)
-          }
-        }
+        // Enumerating localStorage on every keystroke is what made typing in a
+        // quiz lag on a long-lived profile: keep each write O(1) and sweep the
+        // cache once every few dozen writes.
+        quizDraftWrites += 1
+        if (quizDraftWrites % 25 === 0) sweepQuizDrafts()
       } catch (error) {
         // Storage is optional: the card still works, it just forgets on unmount.
       }
@@ -8279,10 +8320,19 @@ window.__ModuleLoader__.load({
       const [sending, setSending] = useState(false)
       const [failed, setFailed] = useState(false)
       const setSlot = (index, value) => {
+        // Time the write side so a slow keystroke can be attributed: this logs
+        // only when one takes long enough to be felt, and at most once a second.
+        const startedAt = typeof performance !== 'undefined' && typeof performance.now === 'function'
+          ? performance.now()
+          : 0
         setAnswers((current) => {
           const next = Object.assign({}, current)
           next[index] = value
           writeQuizDraft(draftKey, next, false)
+          if (startedAt !== 0) {
+            const elapsed = performance.now() - startedAt
+            if (elapsed > 30) reportSlowQuizKeystroke(elapsed, index, String(value).length)
+          }
           return next
         })
       }
