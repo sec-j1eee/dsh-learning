@@ -188,6 +188,42 @@ test('figure markup has its math flattened to unicode, since the frame has no Ka
   assert.ok(nodes.some((node) => typeof node === 'object' && node.type.name === 'MathSpan'))
 })
 
+test('quiz drafts survive an unmount and are cleared once submitted', () => {
+  const store = new Map()
+  const localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)) },
+    removeItem: (key) => { store.delete(key) },
+    key: (index) => { const keys = Array.from(store.keys()); return index < keys.length ? keys[index] : null },
+    get length() { return store.size },
+  }
+  const plugin = loadClient({ window: { localStorage } })
+  const code = JSON.stringify({ title: 't', questions: [{ type: 'fill_blank', stem: '元素 a 的阶是____', blanks: 1 }] })
+
+  // The key must be stable for the same quiz and differ per scope.
+  const key = plugin.__test.quizDraftKeyOf('session-1', code)
+  assert.equal(key, plugin.__test.quizDraftKeyOf('session-1', code))
+  assert.notEqual(key, plugin.__test.quizDraftKeyOf('session-2', code))
+  assert.equal(plugin.__test.quizDraftKeyOf('session-1', ''), '')
+
+  // Values come from the vm realm, so compare their JSON form.
+  const draftJson = () => JSON.stringify(plugin.__test.readQuizDraft(key))
+  assert.equal(draftJson(), JSON.stringify({ answers: {}, submitted: false }))
+  plugin.__test.writeQuizDraft(key, { 0: ['有限'] }, false)
+  assert.equal(draftJson(), JSON.stringify({ answers: { 0: ['有限'] }, submitted: false }))
+  assert.ok(localStorage.getItem(key) !== null, 'the draft is persisted')
+
+  // A submitted quiz stays submitted after a remount.
+  plugin.__test.writeQuizDraft(key, {}, true)
+  assert.equal(draftJson(), JSON.stringify({ answers: {}, submitted: true }))
+
+  // Clearing an untouched draft removes the entry instead of storing an empty one.
+  plugin.__test.writeQuizDraft(key, {}, false)
+  assert.equal(draftJson(), JSON.stringify({ answers: {}, submitted: false }))
+  assert.equal(localStorage.getItem(key), null)
+})
+
+
 test('figure document crops vertical white space without changing the scale', () => {
   const plugin = loadClient()
   const svg = '<svg viewBox="0 0 760 460"><text x="40" y="40">标题</text></svg>'

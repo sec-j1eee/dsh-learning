@@ -8174,6 +8174,7 @@ window.__ModuleLoader__.load({
               h(QuizCard, {
                 quiz,
                 t,
+                draftKey: quizDraftKeyOf(messageId, text),
                 onSubmit: () => {
                   setOpen(false)
                   return true
@@ -8182,17 +8183,81 @@ window.__ModuleLoader__.load({
           : null)
     }
 
+    /**
+     * Typed answers survive an unmount: switching to another panel, or leaving
+     * the classroom and coming back, used to clear every field because the
+     * drafts lived only in component state. One localStorage entry per quiz.
+     */
+    const QUIZ_DRAFT_PREFIX = 'dsh-quiz-draft:'
+    const QUIZ_DRAFT_LIMIT = 60
+
+    function quizDraftKeyOf(scope, code) {
+      const text = asText(code)
+      if (text === '') return ''
+      let hash = 2166136261
+      for (let index = 0; index < text.length; index += 1) {
+        hash ^= text.charCodeAt(index)
+        hash = Math.imul(hash, 16777619) >>> 0
+      }
+      return QUIZ_DRAFT_PREFIX + asText(scope) + ':' + hash.toString(36) + ':' + text.length
+    }
+
+    function readQuizDraft(key) {
+      const empty = { answers: {}, submitted: false }
+      if (key === '') return empty
+      try {
+        const raw = window.localStorage.getItem(key)
+        if (typeof raw !== 'string' || raw === '') return empty
+        const value = JSON.parse(raw)
+        if (value === null || typeof value !== 'object' || Array.isArray(value)) return empty
+        const answers = value.answers !== null && value.answers !== undefined
+          && typeof value.answers === 'object' && !Array.isArray(value.answers)
+          ? value.answers
+          : {}
+        return { answers, submitted: value.submitted === true }
+      } catch (error) {
+        return empty
+      }
+    }
+
+    function writeQuizDraft(key, answers, submitted) {
+      if (key === '') return
+      try {
+        const empty = answers === null || answers === undefined || Object.keys(answers).length === 0
+        if (empty && submitted !== true) {
+          window.localStorage.removeItem(key)
+          return
+        }
+        window.localStorage.setItem(key, JSON.stringify({ answers: empty ? {} : answers, submitted: submitted === true }))
+        const drafts = []
+        for (let index = 0; index < window.localStorage.length; index += 1) {
+          const name = window.localStorage.key(index)
+          if (typeof name === 'string' && name.indexOf(QUIZ_DRAFT_PREFIX) === 0) drafts.push(name)
+        }
+        if (drafts.length > QUIZ_DRAFT_LIMIT) {
+          for (const name of drafts.slice(0, drafts.length - QUIZ_DRAFT_LIMIT)) {
+            window.localStorage.removeItem(name)
+          }
+        }
+      } catch (error) {
+        // Storage is optional: the card still works, it just forgets on unmount.
+      }
+    }
+
     function QuizCard(props) {
       const { quiz, onSubmit } = props
       const t = typeof props.t === 'function' ? props.t : (key) => key
-      const [answers, setAnswers] = useState({})
-      const [submitted, setSubmitted] = useState(false)
+      const draftKey = typeof props.draftKey === 'string' ? props.draftKey : ''
+      const [draft] = useState(() => readQuizDraft(draftKey))
+      const [answers, setAnswers] = useState(draft.answers)
+      const [submitted, setSubmitted] = useState(draft.submitted)
       const [sending, setSending] = useState(false)
       const [failed, setFailed] = useState(false)
       const setSlot = (index, value) => {
         setAnswers((current) => {
           const next = Object.assign({}, current)
           next[index] = value
+          writeQuizDraft(draftKey, next, false)
           return next
         })
       }
@@ -8209,7 +8274,10 @@ window.__ModuleLoader__.load({
         }
         outcome.then((ok) => {
           if (ok === false) setFailed(true)
-          else setSubmitted(true)
+          else {
+            setSubmitted(true)
+            writeQuizDraft(draftKey, {}, true)
+          }
         }).catch(() => {
           setFailed(true)
         }).finally(() => {
@@ -8220,6 +8288,7 @@ window.__ModuleLoader__.load({
         if (submitted || sending) return
         setAnswers({})
         setFailed(false)
+        writeQuizDraft(draftKey, {}, false)
       }
       const footer = submitted
         ? h('p', { className: 'dsh-cr-quiz-state' }, t('crQuizSubmitted'))
@@ -9182,6 +9251,7 @@ window.__ModuleLoader__.load({
                 key,
                 quiz,
                 t: settings.t,
+                draftKey: quizDraftKeyOf('board', source),
                 onSubmit: settings.onQuizSubmit,
               })
             }
@@ -13357,6 +13427,9 @@ window.__ModuleLoader__.load({
         messageTextById,
         clampWalkNoteWidth,
         renderInlineMarkdown,
+        quizDraftKeyOf,
+        readQuizDraft,
+        writeQuizDraft,
       },
       inject: [
         'slots',
@@ -13423,6 +13496,7 @@ window.__ModuleLoader__.load({
           return h(QuizCard, {
             quiz,
             t,
+            draftKey: quizDraftKeyOf(props.sessionId, props.code),
             onSubmit: (text) => promptNativeSession(props.sessionId, text),
           })
         }
