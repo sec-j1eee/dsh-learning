@@ -253,9 +253,11 @@ window.__ModuleLoader__.load({
     function MathSpan(props) {
       const { tex, displayMode, raw } = props
       // A fill-in blank inside `$…$` is not TeX: `\alpha^{____}` fails to parse
-      // and KaTeX would paint the whole formula red. Show the readable form.
+      // and KaTeX would paint the whole formula red. Show the flattened form,
+      // never the delimiters or the backslashes.
+      const flatForm = props.plain === true ? plainMathFromTex(tex) : ''
       const plainForm = props.plain === true
-        ? (typeof raw === 'string' && raw !== '' ? raw : plainMathFromTex(tex))
+        ? (flatForm === '' ? asText(tex) : flatForm)
         : null
       const [html, setHtml] = useState(null)
       const [unavailable, setUnavailable] = useState(false)

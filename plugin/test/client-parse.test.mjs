@@ -195,6 +195,9 @@ test('a blank inside a formula is shown plainly instead of as a KaTeX error', ()
   assert.ok(math !== undefined, 'the span is still a MathSpan')
   assert.equal(math.props.plain, true, 'it takes the plain path')
   assert.equal(math.props.tex, '\\alpha^{____}', 'the source is kept for the readable form')
+  // The rendered text is the flattened formula: no delimiters, no backslashes.
+  const span = math.type(Object.assign({}, math.props))
+  assert.deepEqual(span.props.children, ['α^____'])
 
   // Ordinary formulas keep the KaTeX path.
   const plainMath = plugin.__test.renderInlineMarkdown('上界是 $r+1$', 'q')
