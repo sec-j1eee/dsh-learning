@@ -4290,11 +4290,14 @@ window.__ModuleLoader__.load({
         let created = false
         let retainError = null
         const wanted = preCreated ? preCreatedSessionId : found.unit.sessionId
+        // Only a classroom that still has something to send needs the loaded
+        // session; the native view loads it anyway for an existing one.
+        const willPrompt = preCreated ? promptOnOpen : openingReference !== ''
         if (typeof wanted === 'string' && wanted !== '') {
           try {
             reference = ctx.sessions.retain(wanted, { source: CLASSROOM_SOURCE, connection: true })
-            await reference.ready
-            traceMark('session')
+            if (willPrompt) await reference.ready
+            traceMark(willPrompt ? 'session' : 'retain')
           } catch (error) {
             retainError = error
             console.error('learning: classroom session unavailable', error)
@@ -4377,26 +4380,30 @@ window.__ModuleLoader__.load({
         hideClassroomSession(reference.sessionId)
         const runtime = { teacherId, unitId, mode: classroomMode, reference, stops: [] }
         classroomRuntime = runtime
-        const binding = reference.binding
-        const session = binding.session
-        classroomPatch({
-          modelSelection: readSessionModelSelection(binding) || normalizeTeacherModel(state.models.default),
-        })
-        try {
-          const projections = binding.session.projections
-          const selectionFace = projections !== undefined && projections !== null && typeof projections.faceOf === 'function'
-            ? projections.faceOf('modelSelection')
-            : null
-          if (selectionFace !== undefined && selectionFace !== null && typeof selectionFace.subscribe === 'function') {
-            runtime.stops.push(selectionFace.subscribe(() => {
-              if (classroomRuntime !== runtime) return
-              classroomPatch({
-                modelSelection: readSessionModelSelection(binding) || normalizeTeacherModel(state.models.default),
-              })
-            }))
+        // Without an awaited retain the binding is still loading; the classroom
+        // only needs the id, and the model-selection mirror is cosmetic.
+        const binding = reference.binding === undefined || reference.binding === null ? null : reference.binding
+        const session = binding === null ? { sessionId: reference.sessionId } : binding.session
+        if (binding !== null) {
+          classroomPatch({
+            modelSelection: readSessionModelSelection(binding) || normalizeTeacherModel(state.models.default),
+          })
+          try {
+            const projections = binding.session.projections
+            const selectionFace = projections !== undefined && projections !== null && typeof projections.faceOf === 'function'
+              ? projections.faceOf('modelSelection')
+              : null
+            if (selectionFace !== undefined && selectionFace !== null && typeof selectionFace.subscribe === 'function') {
+              runtime.stops.push(selectionFace.subscribe(() => {
+                if (classroomRuntime !== runtime) return
+                classroomPatch({
+                  modelSelection: readSessionModelSelection(binding) || normalizeTeacherModel(state.models.default),
+                })
+              }))
+            }
+          } catch (error) {
+            console.error('learning: model selection projection unavailable', error)
           }
-        } catch (error) {
-          console.error('learning: model selection projection unavailable', error)
         }
         // The native Session view renders the conversation; this hand-over only
         // needs the Session id. Loading the whole history here (loadOlder in a
