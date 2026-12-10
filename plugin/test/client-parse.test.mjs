@@ -188,6 +188,20 @@ test('figure markup has its math flattened to unicode, since the frame has no Ka
   assert.ok(nodes.some((node) => typeof node === 'object' && node.type.name === 'MathSpan'))
 })
 
+test('a blank inside a formula is shown plainly instead of as a KaTeX error', () => {
+  const plugin = loadClient()
+  const nodes = plugin.__test.renderInlineMarkdown('它由 $\\alpha^{____}$ 生成', 'q')
+  const math = nodes.find((node) => typeof node === 'object' && node.type.name === 'MathSpan')
+  assert.ok(math !== undefined, 'the span is still a MathSpan')
+  assert.equal(math.props.plain, true, 'it takes the plain path')
+  assert.equal(math.props.tex, '\\alpha^{____}', 'the source is kept for the readable form')
+
+  // Ordinary formulas keep the KaTeX path.
+  const plainMath = plugin.__test.renderInlineMarkdown('上界是 $r+1$', 'q')
+  const normal = plainMath.find((node) => typeof node === 'object' && node.type.name === 'MathSpan')
+  assert.equal(normal.props.plain, false)
+})
+
 test('quiz drafts survive an unmount and are cleared once submitted', () => {
   const store = new Map()
   const localStorage = {

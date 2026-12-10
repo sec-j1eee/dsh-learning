@@ -252,10 +252,16 @@ window.__ModuleLoader__.load({
      */
     function MathSpan(props) {
       const { tex, displayMode, raw } = props
+      // A fill-in blank inside `$…$` is not TeX: `\alpha^{____}` fails to parse
+      // and KaTeX would paint the whole formula red. Show the readable form.
+      const plainForm = props.plain === true
+        ? (typeof raw === 'string' && raw !== '' ? raw : plainMathFromTex(tex))
+        : null
       const [html, setHtml] = useState(null)
       const [unavailable, setUnavailable] = useState(false)
       useEffect(() => {
         let cancelled = false
+        if (props.plain === true) return undefined
         if (katexUnavailable) {
           setUnavailable(true)
           return undefined
@@ -282,8 +288,11 @@ window.__ModuleLoader__.load({
         return () => {
           cancelled = true
         }
-      }, [tex, displayMode])
+      }, [tex, displayMode, props.plain])
       const plain = typeof raw === 'string' && raw !== '' ? raw : tex
+      if (plainForm !== null) {
+        return h('span', { className: 'dsh-cr-math dsh-cr-math--plain' }, plainForm)
+      }
       if (unavailable || html === null) {
         return h('span', { className: 'dsh-cr-math dsh-cr-math--plain' }, plain)
       }
@@ -7893,11 +7902,15 @@ window.__ModuleLoader__.load({
           if (end > index + 1) {
             flush()
             counter += 1
+            const dollarTex = source.slice(index + 1, end)
             nodes.push(h(MathSpan, {
               key: prefix + '-m' + counter,
-              tex: source.slice(index + 1, end),
+              tex: dollarTex,
               displayMode: false,
               raw: source.slice(index, end + 1),
+              // A blank inside the formula is not TeX; show it readable instead
+              // of letting KaTeX paint an error.
+              plain: /_{2,}/.test(dollarTex),
             }))
             index = end + 1
             continue
@@ -7908,11 +7921,13 @@ window.__ModuleLoader__.load({
           if (end > index + 2) {
             flush()
             counter += 1
+            const parenTex = source.slice(index + 2, end)
             nodes.push(h(MathSpan, {
               key: prefix + '-m' + counter,
-              tex: source.slice(index + 2, end),
+              tex: parenTex,
               displayMode: false,
               raw: source.slice(index, end + 2),
+              plain: /_{2,}/.test(parenTex),
             }))
             index = end + 2
             continue
