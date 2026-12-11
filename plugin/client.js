@@ -9091,6 +9091,27 @@ window.__ModuleLoader__.load({
       [/\\sigma\b/g, 'σ'],
       [/\\theta\b/g, 'θ'],
       [/\\omega\b/g, 'ω'],
+      [/\\equiv\b/g, '≡'],
+      [/\\Rightarrow\b|\\implies\b/g, '⇒'],
+      [/\\Leftarrow\b|\\impliedby\b/g, '⇐'],
+      [/\\Leftrightarrow\b|\\iff\b/g, '⇔'],
+      [/\\approx\b/g, '≈'],
+      [/\\div\b/g, '÷'],
+      [/\\subset\b/g, '⊂'],
+      [/\\subseteq\b/g, '⊆'],
+      [/\\cup\b/g, '∪'],
+      [/\\cap\b/g, '∩'],
+      [/\\forall\b/g, '∀'],
+      [/\\exists\b/g, '∃'],
+      [/\\mid\b/g, '|'],
+      [/\\Phi\b/g, 'Φ'],
+      [/\\Delta\b/g, 'Δ'],
+      [/\\Gamma\b/g, 'Γ'],
+      [/\\Lambda\b/g, 'Λ'],
+      [/\\Sigma\b/g, 'Σ'],
+      [/\\Omega\b/g, 'Ω'],
+      [/\\Theta\b/g, 'Θ'],
+      [/\\Pi\b/g, 'Π'],
     ]
 
     function plainMathFromTex(tex) {
@@ -9099,6 +9120,8 @@ window.__ModuleLoader__.load({
       text = text.replace(/\\mathrm\s*\{([^{}]*)\}/g, '$1')
       text = text.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
       text = text.replace(/\\sqrt\s*([A-Za-z0-9])/g, '√$1')
+      text = text.replace(/\\pmod\s*\{([^{}]*)\}/g, ' (mod $1)')
+      text = text.replace(/\\pmod\s+([A-Za-z0-9]+)/g, ' (mod $1)')
       text = text.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
       for (const pattern of VISUAL_MATH_MAP) text = text.replace(pattern[0], pattern[1])
       text = text.replace(/\\([A-Za-z]+)/g, '$1')
@@ -9107,11 +9130,72 @@ window.__ModuleLoader__.load({
       return text.replace(/\s+/g, ' ').trim()
     }
 
-    /** Flatten `$…$` and `\(…\)` spans in a figure's markup to plain text. */
+    function escapeXmlText(value) {
+      // Unescape first: a label may already carry `&lt;`, and escaping it twice
+      // would print the entity itself.
+      return String(value)
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+    }
+
+    /**
+     * A figure cannot typeset TeX, but SVG can carry super/subscripts. Flatten
+     * the formula to Unicode and wrap its scripts in `tspan`, so `$x^{ed}$`
+     * reads as x with a real superscript instead of a literal caret.
+     */
+    function plainMathToSvg(tex) {
+      let text = String(tex)
+      text = text.replace(/\\text\s*\{([^{}]*)\}/g, '$1')
+      text = text.replace(/\\mathrm\s*\{([^{}]*)\}/g, '$1')
+      text = text.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
+      text = text.replace(/\\sqrt\s*([A-Za-z0-9])/g, '√$1')
+      text = text.replace(/\\pmod\s*\{?([^{}]*)\}?/g, ' (mod $1)')
+      text = text.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
+      for (const pattern of VISUAL_MATH_MAP) text = text.replace(pattern[0], pattern[1])
+      text = text.replace(/\\([A-Za-z]+)/g, '$1')
+      text = text.replace(/\\[,;:! ]/g, ' ')
+      text = escapeXmlText(text.replace(/\s+/g, ' ').trim())
+      const script = (shift, body) => '<tspan baseline-shift="' + shift + '" font-size="70%">' + body + '</tspan>'
+      text = text.replace(/\^\s*\{([^{}]*)\}|\^\s*([A-Za-z0-9\u0370-\u03FF]{1,8})/g,
+        (match, braced, single) => script('super', braced === undefined ? single : braced))
+      text = text.replace(/_\s*\{([^{}]*)\}|_\s*([A-Za-z0-9\u0370-\u03FF]{1,8})/g,
+        (match, braced, single) => script('sub', braced === undefined ? single : braced))
+      return text.replace(/[{}]/g, '')
+    }
+
+    /**
+     * Flatten the math in a figure's markup. Only text between tags is touched:
+     * a `$…$` inside an attribute stays exactly as written.
+     */
     function demathVisualSource(source) {
-      return asText(source)
-        .replace(/\$([^$\n]{1,200})\$/g, (match, tex) => plainMathFromTex(tex))
-        .replace(/\\\(([^\n]{1,200}?)\\\)/g, (match, tex) => plainMathFromTex(tex))
+      const text = asText(source)
+      const convert = (chunk) => chunk
+        .replace(/\$([^$\n]{1,200})\$/g, (match, tex) => plainMathToSvg(tex))
+        .replace(/\\\(([^\n]{1,200}?)\\\)/g, (match, tex) => plainMathToSvg(tex))
+      let out = ''
+      let index = 0
+      while (index < text.length) {
+        const open = text.indexOf('<', index)
+        if (open === -1) {
+          out += convert(text.slice(index))
+          break
+        }
+        const close = text.indexOf('>', open)
+        if (close === -1) {
+          out += convert(text.slice(index))
+          break
+        }
+        out += convert(text.slice(index, open))
+        out += text.slice(open, close + 1)
+        index = close + 1
+      }
+      return out
     }
 
     function buildVisualDoc(visual) {

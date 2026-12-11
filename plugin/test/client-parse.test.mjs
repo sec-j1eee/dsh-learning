@@ -174,14 +174,27 @@ test('figure markup has its math flattened to unicode, since the frame has no Ka
     + '<text x="20" y="40">可连续表示 $[1,\\ r-1]=[1,3]$</text>'
     + '<text x="20" y="80">$x[2]$ 只能取 $x[1]+1,\\ r$=[2,4]</text>'
     + '<text x="20" y="120">$\\sqrt{2} \\le 2 \\to 3$</text>'
+    + '<text x="20" y="160">$x^{\\Phi(n)} \\equiv 1 \\pmod n$</text>'
+    + '<text x="20" y="200">$a_i + b_j$，且 $p \\Rightarrow q$</text>'
+    + '<text x="20" y="240" aria-label="$keep $">比较 $x &lt; min$</text>'
     + '</svg>'
   const doc = plugin.__test.buildVisualDoc(plugin.__test.parseVisual('svg', svg))
   const body = doc.slice(doc.indexOf('<body>'), doc.indexOf('<script>'))
   assert.ok(body.includes('可连续表示 [1, r-1]=[1,3]'))
   assert.ok(body.includes('x[2] 只能取 x[1]+1, r=[2,4]'))
   assert.ok(body.includes('√(2) ≤ 2 → 3'))
-  assert.ok(!body.includes('$'), 'no dollar delimiters survive in the figure')
   assert.ok(!body.includes('\\'), 'no TeX backslashes survive in the figure')
+
+  // Scripts become real SVG tspans instead of a literal caret or underscore.
+  assert.ok(body.includes('x<tspan baseline-shift="super" font-size="70%">Φ(n)</tspan> ≡ 1 (mod n)'))
+  assert.ok(body.includes('a<tspan baseline-shift="sub" font-size="70%">i</tspan> + b<tspan baseline-shift="sub" font-size="70%">j</tspan>'))
+  assert.ok(body.includes('p ⇒ q'))
+
+  // Only text between tags is rewritten: attributes stay verbatim, and an
+  // existing entity is not escaped twice.
+  assert.ok(body.includes('aria-label="$keep $"'))
+  assert.ok(body.includes('比较 x &lt; min'))
+  assert.ok(!body.includes('&amp;lt;'))
 
   // Prose outside a figure keeps real math.
   const nodes = plugin.__test.renderInlineMarkdown('上界是 $r+1$', 'p')
