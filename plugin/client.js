@@ -1045,6 +1045,7 @@ window.__ModuleLoader__.load({
       visualKindHtml: '交互动画',
       visualOpen: '新窗口打开',
       visualLoad: '点击显示图形',
+      visualTooLarge: '这张图 {size} KB，超过 {limit} KB 上限，已按源码显示；让老师拆小或压缩写法后重画。',
       walkNoteWidth: '拖动调整讲解栏宽度（方向键微调）',
     }
 
@@ -1651,6 +1652,7 @@ window.__ModuleLoader__.load({
       visualKindHtml: 'Interactive',
       visualOpen: 'Open in window',
       visualLoad: 'Show figure',
+      visualTooLarge: 'This figure is {size} KB, over the {limit} KB limit, so its source is shown; ask the teacher to split or compact it.',
       walkNoteWidth: 'Drag to resize the note column (arrow keys to nudge)',
     }
 
@@ -2517,10 +2519,12 @@ window.__ModuleLoader__.load({
       if (mode === 'review') {
         lines.push((multipleUnits ? '这一小节' : '这一章') + '我已经学过，当前状态：' + STATUS_ZH[statusOf(unit.status)] + '。')
         lines.push('要求：以抽查、补漏、变式题为主，不要从头重讲；先快速确认我卡在哪一步，再针对薄弱点出题。')
+        lines.push('若本课程处于备考期：按三步修复来——先给我 3 道题限时 15 分钟（不给讲解），批改只标断在第几步，只讲那一步，然后让我白纸重做这 3 题。')
       } else if (unit.breakpoint.trim() !== '') {
         lines.push('请从上次断点接着教，不要从头重讲：先复述当前断点，再按教学流程继续。')
       } else {
         lines.push('请从' + (multipleUnits ? '这一小节' : '本章') + '的开头开始，按教学流程推进；章内由你自行分成若干段讲，一次只讲一段，等我作答批改后再继续。')
+        lines.push('若本课程补充设定标注了「备考期」：按考点块分段（4–5 页/段），检查点里至少一题是变式且计算必须写中间量，每段末加一次白纸复现，章末做闭卷小测 8 题、≥ 6.5 分再进入下一章。')
       }
       lines.push('严格按系统提示中的教学规范、输出格式与 quiz / walkthrough 契约执行。')
       lines.push('每段结束时按学习档案接口把成果直接落盘：updates JSON（薄弱点、掌握度、闪卡、断点）＋ 本章笔记逐节补写。不要在回复里输出交接卡或让我转贴，页面会自动同步。')
@@ -8970,8 +8974,23 @@ window.__ModuleLoader__.load({
     }
 
     /** Upper bounds for one `visual` fence; larger payloads keep their code block. */
-    const VISUAL_SVG_MAX = 8192
-    const VISUAL_HTML_MAX = 20480
+    const VISUAL_SVG_MAX = 32768
+    const VISUAL_HTML_MAX = 65536
+
+    /**
+     * Why a figure fell back to its source. The fence still shows the code (the
+     * teacher can fix it), but the reader should not have to guess.
+     */
+    function visualRejectReason(meta, code) {
+      const info = asText(meta).toLowerCase().split(/\s+/).filter((token) => token !== '')
+      const source = asText(code).replace(/\r\n?/g, '\n').trim()
+      if (source === '') return 'empty'
+      const kind = info[0] === 'svg' || info[0] === 'html' ? info[0] : (/<svg[\s>]/i.test(source) ? 'svg' : 'html')
+      const limit = kind === 'svg' ? VISUAL_SVG_MAX : VISUAL_HTML_MAX
+      if (source.length > limit) return 'size:' + source.length + '/' + limit
+      if (visualHasExternalRefs(source)) return 'external'
+      return 'invalid'
+    }
     /** Rendered height bounds for a visual frame. */
     const VISUAL_HEIGHT_MIN = 200
     const VISUAL_HEIGHT_MAX = 720
@@ -9418,7 +9437,18 @@ window.__ModuleLoader__.load({
     function VisualFence(props) {
       if (props.streaming === true) return props.children
       const visual = parseVisual(props.meta, props.code)
-      if (visual === null) return props.children
+      if (visual === null) {
+        const reason = visualRejectReason(props.meta, props.code)
+        if (reason.indexOf('size:') !== 0) return props.children
+        const t = typeof props.t === 'function' ? props.t : (key) => key
+        return h(React.Fragment, null,
+          props.children,
+          h('p', { className: 'dsh-cr-visual-note' },
+            t('visualTooLarge', {
+              size: Math.round(Number(reason.slice(5).split('/')[0]) / 1024 * 10) / 10,
+              limit: Math.round(Number(reason.split('/')[1]) / 1024),
+            })))
+      }
       return h(VisualFrame, { visual, t: props.t })
     }
 
@@ -13420,6 +13450,7 @@ window.__ModuleLoader__.load({
       '.dsh-cr-visual-open:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);}',
       '.dsh-cr-visual-hold{display:flex;align-items:center;justify-content:center;width:100%;border:1px dashed var(--dsw-alias-border-l2);border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 40%,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer;}',
       '.dsh-cr-visual-hold:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-brand-primary);}',
+      '.dsh-cr-visual-note{margin:6px 0 12px;font-size:12.5px;line-height:1.6;color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-walk-ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--dsw-alias-label-secondary);}',
       '@media (max-width:860px){.dsh-cr-walk-wide{display:none;}.dsh-cr-walk-narrow{display:flex;flex-direction:column;gap:12px;}}',
       '@media (max-width:1180px){.dsh-cr-outline{display:none;}}',

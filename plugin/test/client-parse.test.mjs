@@ -337,7 +337,12 @@ test('visual fence parses raw svg/html and refuses external or oversized payload
   assert.equal(plugin.__test.parseVisual('html', '<link rel="stylesheet" href="/a.css">'), null)
   assert.equal(plugin.__test.parseVisual('html', '<style>@import url(a.css)</style>'), null)
   assert.equal(plugin.__test.parseVisual('html', '<a href="javascript:alert(1)">x</a>'), null)
-  assert.equal(plugin.__test.parseVisual('html', 'x'.repeat(20481)), null)
+  // A figure with ~10 KB of markup (a 4×4 matrix of rects) must still render.
+  const bigSvg = '<svg viewBox="0 0 760 320">' + '<rect x="1" y="1" width="10" height="10"/>'.repeat(240) + '</svg>'
+  assert.ok(bigSvg.length > 8192 && bigSvg.length < 32768)
+  assert.equal(plugin.__test.parseVisual('svg', bigSvg).kind, 'svg')
+  assert.equal(plugin.__test.parseVisual('svg', '<svg>' + 'x'.repeat(32769) + '</svg>'), null)
+  assert.equal(plugin.__test.parseVisual('html', 'x'.repeat(65537)), null)
 })
 
 test('visual frame renders a sandboxed document with theme tokens and a height report', () => {
@@ -419,8 +424,13 @@ test('opening prompt asks for the archive, not a handoff card to paste back', ()
   assert.ok(prompt.includes('不要在回复里输出交接卡'))
   assert.ok(prompt.includes('updates JSON'))
   assert.ok(prompt.includes('笔记'))
+  assert.ok(prompt.includes('若本课程补充设定标注了「备考期」'), 'main opening must point at the exam protocol')
+  assert.ok(prompt.includes('白纸复现'))
+  assert.ok(prompt.includes('闭卷小测'))
   const review = plugin.__test.buildPrompt(teacher, persona, archive, chapter, unit, 'review')
   assert.ok(!review.includes('贴回'))
+  assert.ok(review.includes('三步修复'), 'review opening must point at the three-step repair')
+  assert.ok(review.includes('限时 15 分钟'))
   const resumed = plugin.__test.buildPrompt(
     teacher,
     persona,
