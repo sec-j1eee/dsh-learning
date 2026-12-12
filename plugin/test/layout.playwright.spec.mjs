@@ -134,6 +134,8 @@ ${styles}
   const mainBox = await page.locator('.dsh-lb-home-main').boundingBox()
   const asideBox = await aside.boundingBox()
   expect(asideBox.y).toBeGreaterThan(mainBox.y + mainBox.height - 1)
+  // Stacked, it must still span the content column (align-self:start used to shrink it).
+  expect(Math.abs(asideBox.width - mainBox.width)).toBeLessThanOrEqual(2)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
