@@ -98,6 +98,46 @@ test('walkthrough notes are capped and pulled left of the far edge', async ({ pa
   expect(codeBox.width).toBeGreaterThan(300)
 })
 
+test('narrow window keeps the home overview panel instead of hiding it', async ({ page }) => {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const styles = eval('[' + /const STYLES = \[([\s\S]*?)\]\.join\(''\)/.exec(source)[1] + ']').join('')
+  const body = `<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--dsw-alias-bg-layer-1:#ffffff;--dsw-alias-bg-layer-2:#f4f5f7;--dsw-alias-label-primary:#111318;--dsw-alias-label-secondary:#5b6270;--dsw-alias-border-l1:rgba(0,0,0,.12);--dsw-alias-border-l2:rgba(0,0,0,.2);--dsw-alias-brand-primary:#4176e6;}
+body{margin:0;background:#fff;color:#111;font-family:system-ui,sans-serif;}
+${styles}
+</style></head><body>
+<div class="dsh-lb-home-body">
+  <main class="dsh-lb-home-main">
+    <div class="dsh-lb-home-section"><h2>我的课程</h2><span>7</span></div>
+    <div class="dsh-lb-home-grid">
+      <button class="dsh-lb-home-card"><span class="dsh-lb-home-card-name">密码学及应用</span><span class="dsh-lb-home-card-mark">→</span></button>
+      <button class="dsh-lb-home-card"><span class="dsh-lb-home-card-name">算法设计与分析</span><span class="dsh-lb-home-card-mark">→</span></button>
+    </div>
+  </main>
+  <aside class="dsh-lb-home-aside">
+    <section class="dsh-lb-home-panel dsh-lb-home-overview">
+      <div class="dsh-lb-home-panel-head"><h3>学习概览</h3></div>
+      <div class="dsh-lb-home-stats"><div><span>知识点</span><b>42</b></div><div><span>待复习</span><b>7</b></div></div>
+    </section>
+  </aside>
+</div>
+</body></html>`
+
+  await page.route('http://home.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body }))
+  await page.setViewportSize({ width: 1000, height: 700 })
+  await page.goto('http://home.test/home')
+
+  const aside = page.locator('.dsh-lb-home-aside')
+  await expect(aside).toBeVisible()
+  const display = await aside.evaluate((node) => getComputedStyle(node).display)
+  expect(display).not.toBe('none')
+  const mainBox = await page.locator('.dsh-lb-home-main').boundingBox()
+  const asideBox = await aside.boundingBox()
+  expect(asideBox.y).toBeGreaterThan(mainBox.y + mainBox.height - 1)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
 test('generation tree keeps roots expanded and subdirectories collapsed', async ({ page }) => {
   await page.setContent(fixture())
   await expect(page.locator('.dsh-lb-generate-tree-root')).toHaveCount(2)
