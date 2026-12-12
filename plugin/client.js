@@ -13653,10 +13653,13 @@ window.__ModuleLoader__.load({
       '.dsh-native-learning-error{margin:8px 0 0;color:var(--dsw-alias-state-error-primary);font-size:11px;line-height:16px;}',
 
       '.dsh-lb-study-input{height:32px;padding:0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none;} .dsh-lb-study-input:focus{border-color:var(--dsw-alias-brand-primary);}',
-      /* Small windows: the stage scrolls instead of clipping the card and its hint row. */
+      /* Small windows: let the stage scroll rather than clip the card and its hint row.
+         Do NOT change .dsh-lb-flash-main here: it is a grid with explicit placements,
+         and a flex override collapsed the four grade buttons into thin lines. */
       '.dsh-lb-flash-workspace .dsh-lb-flash-stage{overflow:auto;}',
-      '@media (max-height:880px){.dsh-lb-flash-workspace .dsh-lb-flash-card{height:min(300px,40vh);min-height:200px;}}',
-      '@media (max-width:1100px){.dsh-lb-flash-workspace .dsh-lb-flash-main{display:flex;flex-direction:column;align-items:center;gap:14px;}.dsh-lb-flash-workspace .dsh-lb-flash-side{width:min(560px,92vw);}.dsh-lb-flash-workspace .dsh-lb-flash-grades{flex-direction:row;flex-wrap:wrap;justify-content:center;}}',
+      /* Below 1100px the grade side stacks under the card; the buttons were sized by the
+         old 100%-height column and collapsed to a 2px line, so give them a real row. */
+      '@media (max-width:1100px){.dsh-lb-flash-workspace .dsh-lb-flash-side{height:auto;}.dsh-lb-flash-workspace .dsh-lb-flash-side .dsh-lb-flash-grades{flex-direction:row;flex-wrap:wrap;gap:8px;width:100%;}.dsh-lb-flash-workspace .dsh-lb-flash-grades .dsh-lb-grade{flex:1 1 110px;height:44px;min-height:44px;}}',
     ].join('')
 
     return {
