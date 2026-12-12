@@ -8322,32 +8322,76 @@ window.__ModuleLoader__.load({
       const t = typeof props.t === 'function' ? props.t : (key) => key
       const draftKey = typeof props.draftKey === 'string' ? props.draftKey : ''
       const [draft] = useState(() => readQuizDraft(draftKey))
+      // Text answers live in a ref and an uncontrolled field: a controlled input
+      // re-rendered the whole card on every keystroke, which is what made typing
+      // in a quiz feel heavy. Only choices (a click) touch state.
+      const answersRef = useRef(draft.answers)
       const [answers, setAnswers] = useState(draft.answers)
       const [submitted, setSubmitted] = useState(draft.submitted)
       const [sending, setSending] = useState(false)
       const [failed, setFailed] = useState(false)
-      const setSlot = (index, value) => {
-        // Time the write side so a slow keystroke can be attributed: this logs
-        // only when one takes long enough to be felt, and at most once a second.
+      const [formVersion, setFormVersion] = useState(0)
+      // Defaults for the uncontrolled fields; Clear resets it so a remount starts empty.
+      const [base, setBase] = useState(draft.answers)
+      const draftTimer = useRef(null)
+      const flushDraft = () => {
+        if (draftTimer.current !== null) {
+          clearTimeout(draftTimer.current)
+          draftTimer.current = null
+        }
+        writeQuizDraft(draftKey, answersRef.current, false)
+      }
+      const scheduleDraft = () => {
+        if (draftTimer.current !== null) clearTimeout(draftTimer.current)
+        draftTimer.current = setTimeout(() => {
+          draftTimer.current = null
+          writeQuizDraft(draftKey, answersRef.current, false)
+        }, 250)
+      }
+      useEffect(() => () => {
+        if (draftTimer.current !== null) {
+          clearTimeout(draftTimer.current)
+          draftTimer.current = null
+          writeQuizDraft(draftKey, answersRef.current, false)
+        }
+      }, [draftKey])
+      const commit = (next) => {
+        answersRef.current = next
+        flushDraft()
+        return next
+      }
+      const setChoice = (index, value) => {
+        if (submitted) return
+        const next = Object.assign({}, answersRef.current)
+        next[index] = value
+        answersRef.current = next
+        flushDraft()
+        setAnswers(next)
+      }
+      const setText = (index, value, blankIndex) => {
         const startedAt = typeof performance !== 'undefined' && typeof performance.now === 'function'
           ? performance.now()
           : 0
-        setAnswers((current) => {
-          const next = Object.assign({}, current)
+        const next = Object.assign({}, answersRef.current)
+        if (blankIndex === undefined) {
           next[index] = value
-          writeQuizDraft(draftKey, next, false)
-          if (startedAt !== 0) {
-            const elapsed = performance.now() - startedAt
-            if (elapsed > 30) reportSlowQuizKeystroke(elapsed, index, String(value).length)
-          }
-          return next
-        })
+        } else {
+          const list = Array.isArray(next[index]) ? next[index].slice() : []
+          list[blankIndex] = value
+          next[index] = list
+        }
+        answersRef.current = next
+        scheduleDraft()
+        if (startedAt !== 0) {
+          const elapsed = performance.now() - startedAt
+          if (elapsed > 30) reportSlowQuizKeystroke(elapsed, index, String(value).length)
+        }
       }
       const submit = () => {
         if (submitted || sending) return
         setSending(true)
         setFailed(false)
-        const message = buildQuizAnswer(quiz, answers)
+        const message = buildQuizAnswer(quiz, answersRef.current)
         let outcome
         try {
           outcome = typeof onSubmit === 'function' ? Promise.resolve(onSubmit(message)) : Promise.resolve(false)
@@ -8358,6 +8402,10 @@ window.__ModuleLoader__.load({
           if (ok === false) setFailed(true)
           else {
             setSubmitted(true)
+            if (draftTimer.current !== null) {
+              clearTimeout(draftTimer.current)
+              draftTimer.current = null
+            }
             writeQuizDraft(draftKey, {}, true)
           }
         }).catch(() => {
@@ -8368,9 +8416,12 @@ window.__ModuleLoader__.load({
       }
       const clear = () => {
         if (submitted || sending) return
+        answersRef.current = {}
         setAnswers({})
+        setBase({})
         setFailed(false)
-        writeQuizDraft(draftKey, {}, false)
+        setFormVersion((value) => value + 1)
+        commit({})
       }
       const footer = submitted
         ? h('p', { className: 'dsh-cr-quiz-state' }, t('crQuizSubmitted'))
@@ -8407,8 +8458,7 @@ window.__ModuleLoader__.load({
               'aria-pressed': selected ? 'true' : 'false',
               disabled: submitted,
               onClick: () => {
-                if (submitted) return
-                const current = Array.isArray(answers[index]) ? answers[index].slice() : []
+                const current = Array.isArray(answersRef.current[index]) ? answersRef.current[index].slice() : []
                 if (item.multi) {
                   const position = current.indexOf(optionIndex)
                   if (position === -1) current.push(optionIndex)
@@ -8417,37 +8467,34 @@ window.__ModuleLoader__.load({
                   current.length = 0
                   current.push(optionIndex)
                 }
-                setSlot(index, current)
+                setChoice(index, current)
               },
             }, renderInlineMarkdown(option, 'quiz' + index + 'o' + optionIndex))
           }))
           : item.type === 'blank'
             ? h('div', { className: 'dsh-cr-quiz-blanks' }, Array.from({ length: item.blanks }, (unused, blankIndex) => {
-              const values = Array.isArray(answers[index]) ? answers[index] : []
-              const value = typeof values[blankIndex] === 'string' ? values[blankIndex] : ''
+              const values = Array.isArray(base[index]) ? base[index] : []
+              const initial = typeof values[blankIndex] === 'string' ? values[blankIndex] : ''
               return h('input', {
-                key: blankIndex,
+                key: formVersion + '-' + blankIndex,
                 className: 'dsh-cr-quiz-blank',
                 type: 'text',
-                value,
+                defaultValue: initial,
                 placeholder: t('crQuizBlank', { index: blankIndex + 1 }),
                 'aria-label': t('crQuizBlank', { index: blankIndex + 1 }),
                 disabled: submitted,
-                onChange: (event) => {
-                  const current = Array.isArray(answers[index]) ? answers[index].slice() : []
-                  current[blankIndex] = event.target.value
-                  setSlot(index, current)
-                },
+                onChange: (event) => setText(index, event.target.value, blankIndex),
               })
             }))
             : h('textarea', {
+              key: 'short-' + formVersion,
               className: 'dsh-cr-quiz-short',
               rows: item.rows,
-              value: typeof answers[index] === 'string' ? answers[index] : '',
+              defaultValue: typeof base[index] === 'string' ? base[index] : '',
               placeholder: t('crQuizShort'),
               'aria-label': t('crQuizShort'),
               disabled: submitted,
-              onChange: (event) => setSlot(index, event.target.value),
+              onChange: (event) => setText(index, event.target.value),
             })))),
         failed ? h('p', { className: 'dsh-cr-quiz-error' }, t('crQuizFailed')) : null,
         footer)
@@ -13593,6 +13640,7 @@ window.__ModuleLoader__.load({
         messageTextById,
         clampWalkNoteWidth,
         renderInlineMarkdown,
+        QuizCard,
         quizDraftKeyOf,
         readQuizDraft,
         writeQuizDraft,

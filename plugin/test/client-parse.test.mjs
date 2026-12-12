@@ -218,6 +218,39 @@ test('a blank inside a formula is shown plainly instead of as a KaTeX error', ()
   assert.equal(normal.props.plain, false)
 })
 
+test('quiz text fields are uncontrolled, so typing never re-renders the card', () => {
+  const plugin = loadClient()
+  const body = JSON.stringify({
+    title: 't',
+    questions: [
+      { type: 'short_answer', stem: '说明理由', rows: 3 },
+      { type: 'fill_blank', stem: '元素 a 的阶是____', blanks: 1 },
+    ],
+  })
+  const quiz = plugin.__test.parseQuizBlock(body)
+  const card = plugin.__test.QuizCard({ quiz, t: (key) => key, onSubmit: () => true, draftKey: 'test:key' })
+
+  const found = { textarea: null, input: null }
+  const walk = (node) => {
+    if (node === null || node === undefined) return
+    if (Array.isArray(node)) { for (const item of node) walk(item); return }
+    if (typeof node !== 'object') return
+    if (node.type === 'textarea') found.textarea = node
+    if (node.type === 'input') found.input = node
+    walk(node.props === undefined ? [] : node.props.children)
+  }
+  walk(card)
+
+  assert.ok(found.textarea !== null, 'the short answer renders a textarea')
+  assert.ok(!('value' in found.textarea.props), 'it is not a controlled field')
+  assert.equal(typeof found.textarea.props.defaultValue, 'string')
+  assert.equal(typeof found.textarea.props.onChange, 'function')
+
+  assert.ok(found.input !== null, 'the blank renders an input')
+  assert.ok(!('value' in found.input.props), 'the blank is not a controlled field')
+  assert.equal(typeof found.input.props.defaultValue, 'string')
+})
+
 test('a draft write does not enumerate storage on every keystroke', () => {
   const store = new Map()
   let keyCalls = 0
