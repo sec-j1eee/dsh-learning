@@ -4069,7 +4069,8 @@ window.__ModuleLoader__.load({
             }
           }
           try {
-            runtime.reference.release()
+            if (runtime.reference !== null) runtime.reference.release()
+            else if (typeof runtime.disposeHandle === 'function') void runtime.disposeHandle()
           } catch (error) {
             console.error('learning: classroom session release failed', error)
           }
@@ -4291,6 +4292,16 @@ window.__ModuleLoader__.load({
           return workspaceId
         }
         let reference = null
+        // 0.3 removed SessionStore.create/retain: sessions are created and
+        // resumed through the agents service. Keep both paths so the plugin runs
+        // on 0.2 and 0.3 profiles alike.
+        let agentHandle = null
+        const canRetain = ctx.sessions !== undefined && ctx.sessions !== null
+          && typeof ctx.sessions.retain === 'function'
+        const canCreateSession = ctx.sessions !== undefined && ctx.sessions !== null
+          && typeof ctx.sessions.create === 'function'
+        const canCreateAgent = ctx.agents !== undefined && ctx.agents !== null
+          && typeof ctx.agents.create === 'function'
         let created = false
         let retainError = null
         const wanted = preCreated ? preCreatedSessionId : found.unit.sessionId
@@ -4299,9 +4310,11 @@ window.__ModuleLoader__.load({
         const willPrompt = preCreated ? promptOnOpen : openingReference !== ''
         if (typeof wanted === 'string' && wanted !== '') {
           try {
-            reference = ctx.sessions.retain(wanted, { source: CLASSROOM_SOURCE, connection: true })
-            if (willPrompt) await reference.ready
-            traceMark(willPrompt ? 'session' : 'retain')
+            if (canRetain) {
+              reference = ctx.sessions.retain(wanted, { source: CLASSROOM_SOURCE, connection: true })
+              if (willPrompt) await reference.ready
+            }
+            traceMark(willPrompt && canRetain ? 'session' : 'retain')
           } catch (error) {
             retainError = error
             console.error('learning: classroom session unavailable', error)
@@ -4315,14 +4328,35 @@ window.__ModuleLoader__.load({
         }
         const createFreshSession = async () => {
           const attachId = await ensureWorkspace()
-          const sessionId = await ctx.sessions.create({ workspaceId: attachId, agentPreset: 'learning' })
-          reference = ctx.sessions.retain(sessionId, { source: CLASSROOM_SOURCE, connection: true })
-          await reference.ready
+          let sessionId
+          if (canCreateSession) {
+            sessionId = await ctx.sessions.create({ workspaceId: attachId, agentPreset: 'learning' })
+          } else if (canCreateAgent) {
+            agentHandle = await ctx.agents.create({
+              meta: { cwd: teacher.workspace, agentPreset: 'learning' },
+            })
+            sessionId = agentHandle.agent.session.sessionId
+            // Present the handle in the shape the rest of this function expects.
+            reference = {
+              sessionId,
+              binding: { session: agentHandle.agent.session },
+              release: () => {
+                if (typeof agentHandle.dispose === 'function') void agentHandle.dispose()
+              },
+            }
+          } else {
+            throw new Error('the running DSH has no session-creation API')
+          }
+          if (canRetain && reference === null) {
+            reference = ctx.sessions.retain(sessionId, { source: CLASSROOM_SOURCE, connection: true })
+            await reference.ready
+          }
           created = true
         }
         const failFreshSession = (error) => {
           try {
             if (reference !== null) reference.release()
+            else if (agentHandle !== null && typeof agentHandle.dispose === 'function') void agentHandle.dispose()
           } catch (releaseError) {
             console.error('learning: classroom session release failed', releaseError)
           }
@@ -13734,6 +13768,12 @@ window.__ModuleLoader__.load({
 
         async function promptNativeSession(sessionId, text) {
           if (typeof sessionId !== 'string' || sessionId === '' || text === '') return
+          // 0.3 dropped SessionStore.retain; without it there is no plugin-side
+          // way to send into a session, so say so instead of failing silently.
+          if (ctx.sessions === undefined || ctx.sessions === null || typeof ctx.sessions.retain !== 'function') {
+            report('noticeSessionFailed', { message: '当前 DSH 版本不支持插件代发消息，请在输入框直接作答' })
+            return false
+          }
           const reference = ctx.sessions.retain(sessionId, { source: 'learningNativeTools', connection: true })
           try {
             await reference.ready
@@ -14056,4 +14096,3 @@ window.__ModuleLoader__.load({
     }
   },
 })
-
