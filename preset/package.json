@@ -1,6 +1,6 @@
 {
   "name": "dsh-learning-mode",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "学习模式 agent 预设：三层人设注入系统提示，并按课程追加补充设定；随包携带教学法与教学可视化 skill。",

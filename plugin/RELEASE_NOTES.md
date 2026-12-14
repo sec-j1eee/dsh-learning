@@ -1,5 +1,13 @@
 # 学习板块 1.2.0
 
+## 1.3.1
+
+- 学习模式预设适配 DSH 0.3：`@deepseek-ai/dsh-tool-office` 已在 0.2.3-alpha.2 改名为 `@deepseek-ai/dsh-tool-document`
+  （行 id 也从 `tool-office` 改为 `tool-document`），否则开新会话时报
+  `agent-preset/invalid: tool-office: never started`；
+- 预设里其余 29 个 `@deepseek-ai/*` 插件逐一核对过，0.3.0-rc.2 里都存在；
+- 预设版本 1.1.0 → 1.1.1；
+- 版本 `1.3.1`。
 ## 1.3.0
 
 适配 DSH 0.3（`0.3.0-rc.2`）。这次是**必须升级**的版本：0.3 的兼容检查会直接拒绝旧声明。
