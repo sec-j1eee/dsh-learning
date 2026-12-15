@@ -129,6 +129,9 @@ const MAX_DEPTH = 6
 const MAX_ENTRIES = 400
 /** Body ceiling for one write request. */
 const MAX_BODY_BYTES = 4 * 1024 * 1024
+
+/** Agent handles the Host created for classrooms (0.3 has no client-side create). */
+const classroomAgents = new Map()
 /** Review-log rows kept per card; older ones are dropped so the archive stays under the body ceiling. */
 const HISTORY_LIMIT = 100
 /** Attachments kept on one session record. */
@@ -2405,6 +2408,93 @@ function requireWorkspace(value) {
   return normalizeAbsolute(value, '工作区')
 }
 
+/**
+ * The model catalog for the browser half. 0.3 moved it off the session
+ * controller onto the llm service (`listProviders` / `listModels` /
+ * `resolveModelInfo`), so read it from there first and fall back to the old
+ * controller method on 0.2 profiles.
+ */
+async function readModelCatalog(ctx) {
+  const get = typeof ctx === 'object' && ctx !== null && typeof ctx.get === 'function'
+    ? (name) => ctx.get(name)
+    : () => undefined
+  const llm = get('llm')
+  if (llm !== undefined && llm !== null
+    && typeof llm.listProviders === 'function' && typeof llm.listModels === 'function') {
+    let defaultSelection
+    try {
+      const defaults = get('agentDefaultModel')
+      const current = defaults !== undefined && defaults !== null && typeof defaults.currentSelection === 'function'
+        ? defaults.currentSelection()
+        : undefined
+      if (current !== undefined && current !== null && typeof current === 'object') {
+        defaultSelection = {
+          provider: asText(current.provider),
+          model: asText(current.model),
+          ...(typeof current.reasoningEffort === 'string' && current.reasoningEffort !== ''
+            ? { reasoningEffort: current.reasoningEffort }
+            : {}),
+        }
+      }
+    } catch (error) {
+      defaultSelection = undefined
+    }
+    const groups = []
+    for (const provider of asArray(llm.listProviders())) {
+      const id = asText(provider && provider.id).trim()
+      if (id === '') continue
+      let models = []
+      try {
+        models = asArray(await llm.listModels(id))
+      } catch (error) {
+        continue
+      }
+      const entries = []
+      for (const model of models) {
+        const modelId = asText(model && model.id).trim()
+        if (modelId === '') continue
+        let reasoning
+        try {
+          const resolved = typeof llm.resolveModelInfo === 'function'
+            ? await llm.resolveModelInfo(id, modelId)
+            : undefined
+          if (resolved !== undefined && resolved !== null
+            && resolved.reasoning !== undefined && resolved.reasoning !== null) {
+            reasoning = {
+              efforts: asArray(resolved.reasoning.efforts).map((effort) => ({
+                id: asText(effort && effort.id),
+                name: asText(effort && effort.name) || asText(effort && effort.id),
+              })).filter((effort) => effort.id !== ''),
+              ...(resolved.reasoning.defaultEffort === undefined
+                ? {}
+                : { defaultEffort: asText(resolved.reasoning.defaultEffort) }),
+            }
+          }
+        } catch (error) {
+          reasoning = undefined
+        }
+        entries.push({
+          id: modelId,
+          name: asText(model.name) || modelId,
+          ...(reasoning === undefined ? {} : { reasoning }),
+        })
+      }
+      if (entries.length === 0) continue
+      groups.push({ id, name: asText(provider.name) || id, models: entries })
+    }
+    return {
+      groups,
+      ...(defaultSelection === undefined ? {} : { default: defaultSelection }),
+      failures: [],
+    }
+  }
+  const controller = get('sessionController')
+  if (controller !== undefined && controller !== null && typeof controller.modelCatalog === 'function') {
+    return await controller.modelCatalog()
+  }
+  throw new RequestError(503, '当前宿主没有可用的模型目录')
+}
+
 async function workspaceDirectory(value) {
   return requireDirectory(requireWorkspace(value), '工作区')
 }
@@ -2911,8 +3001,7 @@ async function handleRequest(request, response, ctx) {
   }
 
   if (route === '/models' && method === 'GET') {
-    const controller = sessionControllerOrThrow()
-    const catalog = await controller.modelCatalog()
+    const catalog = await readModelCatalog(ctx)
     sendJson(response, 200, { ok: true, catalog })
     return
   }
@@ -2926,7 +3015,7 @@ async function handleRequest(request, response, ctx) {
       throw new RequestError(400, '会话与模型选择不能为空')
     }
     const controller = sessionControllerOrThrow()
-    const catalog = await controller.modelCatalog()
+    const catalog = await readModelCatalog(ctx)
     const group = asArray(catalog && catalog.groups).find((item) => item.id === provider)
     const modelInfo = group === undefined
       ? undefined
@@ -2986,6 +3075,53 @@ async function handleRequest(request, response, ctx) {
     }, signal)
     const accepted = receipt === null || receipt === undefined ? true : receipt.accepted !== false
     sendJson(response, 200, { ok: true, accepted })
+    return
+  }
+
+  // 0.3: the browser half can no longer create a Session (SessionStore.create
+  // is gone and agents is a Host service), so the Host creates it here through
+  // its own agents registry and keeps the handle until the classroom releases.
+  if (route === '/classroom/create' && method === 'POST') {
+    const body = await readBody(request)
+    const workspace = requireWorkspace(body.workspace)
+    const agentPreset = asText(body.agentPreset).trim() === '' ? 'learning' : asText(body.agentPreset).trim()
+    const agents = typeof ctx.get === 'function' ? ctx.get('agents') : undefined
+    if (agents === undefined || agents === null || typeof agents.create !== 'function') {
+      throw new RequestError(501, '当前宿主不支持创建会话')
+    }
+    const handle = await agents.create({ meta: { cwd: workspace, agentPreset } })
+    const session = handle !== null && handle !== undefined && handle.agent !== undefined
+      ? handle.agent.session
+      : null
+    const sessionId = session === null
+      ? ''
+      : (typeof session.id === 'string' && session.id !== '' ? session.id : asText(session.sessionId))
+    if (sessionId === '') {
+      try {
+        if (handle !== null && handle !== undefined && typeof handle.dispose === 'function') await handle.dispose()
+      } catch (error) {
+        // Nothing to release.
+      }
+      throw new RequestError(500, '会话已创建但没有会话 id')
+    }
+    classroomAgents.set(sessionId, handle)
+    sendJson(response, 200, { ok: true, sessionId })
+    return
+  }
+
+  if (route === '/classroom/release' && method === 'POST') {
+    const body = await readBody(request)
+    const sessionId = asText(body.sessionId).trim()
+    const handle = classroomAgents.get(sessionId)
+    if (handle !== undefined) {
+      classroomAgents.delete(sessionId)
+      try {
+        if (typeof handle.dispose === 'function') await handle.dispose()
+      } catch (error) {
+        console.error('learning-board: classroom agent dispose failed', error)
+      }
+    }
+    sendJson(response, 200, { ok: true })
     return
   }
 

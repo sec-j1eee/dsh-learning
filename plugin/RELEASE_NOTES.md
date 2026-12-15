@@ -1,5 +1,21 @@
 # 学习板块 1.2.0
 
+## 1.3.3
+
+继续修 0.3 的接口迁移，这次是「开新会话失败」和「模型列表不可用」两条。
+
+- **不能在浏览器里创建会话**：`agents` 是宿主服务，客户端直接读 `ctx.agents` 会抛
+  `cannot get property "agents" without inject`。改为 Host 新增 `POST /classroom/create`，
+  由宿主 `ctx.get("agents").create({ meta: { cwd, agentPreset } })` 创建，句柄存在宿主 Map 里，
+  关闭课堂时 `POST /classroom/release` 释放；客户端只在老版本上回退到 `ctx.sessions.create`；
+- **模型目录搬家**：0.3 的 `sessionController.modelCatalog()` 已删除，模特目录改由 llm 服务提供
+  （`listProviders` / `listModels` / `resolveModelInfo`）。Host 新增 `readModelCatalog(ctx)`，
+  `/models` 与 `/select-model` 都改用它，0.2 仍回退到 controller 方法；
+- `ensureWorkspace` 在 `ctx.workspaces.create` 不存在时不再报错（0.3 用 cwd 直接建会话）；
+- 新增 5 条 Host 路由的实测：`/models`、`/classroom/create`、`/prompt`、`/select-model`、`/classroom/release`
+  用模拟的 0.3 服务跑通，返回与调用顺序都正确；
+- 版本 `1.3.3`。
+
 ## 1.3.2
 
 - 修 0.3 下新建课堂的两处问题：

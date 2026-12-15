@@ -4298,6 +4298,11 @@ window.__ModuleLoader__.load({
         let workspaceId = null
         const ensureWorkspace = async () => {
           if (workspaceId !== null) return workspaceId
+          // 0.3 may not expose the old workspace attach; the Host creates the
+          // session by its cwd instead, so a missing method is not fatal.
+          if (ctx.workspaces === undefined || ctx.workspaces === null || typeof ctx.workspaces.create !== 'function') {
+            return null
+          }
           const view = await ctx.workspaces.create({ path: teacher.workspace })
           workspaceId = view && view.workspaceId ? view.workspaceId : null
           if (!workspaceId) throw new Error('workspace unavailable')
@@ -4313,8 +4318,7 @@ window.__ModuleLoader__.load({
           && typeof ctx.sessions.retain === 'function'
         const canCreateSession = ctx.sessions !== undefined && ctx.sessions !== null
           && typeof ctx.sessions.create === 'function'
-        const canCreateAgent = ctx.agents !== undefined && ctx.agents !== null
-          && typeof ctx.agents.create === 'function'
+        const canCreateViaHost = typeof apiSend === 'function'
         let created = false
         let retainError = null
         const wanted = preCreated ? preCreatedSessionId : found.unit.sessionId
@@ -4341,36 +4345,37 @@ window.__ModuleLoader__.load({
         }
         const createFreshSession = async () => {
           const attachId = await ensureWorkspace()
-          let sessionId
-          if (canCreateSession) {
-            sessionId = await ctx.sessions.create({ workspaceId: attachId, agentPreset: 'learning' })
-          } else if (canCreateAgent) {
-            agentHandle = await ctx.agents.create({
-              meta: { cwd: teacher.workspace, agentPreset: 'learning' },
-            })
-            // 0.3 Sessions expose `id`; the old store used `sessionId`.
-            const rawSession = agentHandle.agent.session
-            sessionId = typeof rawSession.id === 'string' && rawSession.id !== ''
-              ? rawSession.id
-              : rawSession.sessionId
-            // Present the handle in the shape the rest of this function expects.
-            reference = {
-              sessionId,
-              binding: {
-                session: {
-                  id: sessionId,
-                  sessionId,
-                  projections: rawSession.projections,
-                  prompt: typeof rawSession.prompt === 'function' ? rawSession.prompt.bind(rawSession) : undefined,
-                },
-              },
-              release: () => {
-                if (typeof agentHandle.dispose === 'function') void agentHandle.dispose()
-              },
+          let sessionId = ''
+          // 0.3: the browser context has no agents service, so the Host creates
+          // the session through its own registry. Try that first; on 0.2 the
+          // Host route answers 501 and the client store creates it instead.
+          if (canCreateViaHost) {
+            try {
+              const created = await apiSend('POST', '/classroom/create', {
+                workspace: teacher.workspace,
+                agentPreset: 'learning',
+              })
+              if (created !== null && created !== undefined && typeof created.sessionId === 'string') {
+                sessionId = created.sessionId
+              }
+            } catch (error) {
+              if (!(canCreateSession && attachId !== null)) throw error
             }
-          } else {
-            throw new Error('the running DSH has no session-creation API')
+            if (sessionId !== '') {
+              agentHandle = { sessionId }
+              reference = {
+                sessionId,
+                binding: { session: { id: sessionId, sessionId } },
+                release: () => {
+                  void apiSend('POST', '/classroom/release', { sessionId }).catch(() => {})
+                },
+              }
+            }
           }
+          if (sessionId === '' && canCreateSession && attachId !== null) {
+            sessionId = await ctx.sessions.create({ workspaceId: attachId, agentPreset: 'learning' })
+          }
+          if (sessionId === '') throw new Error('the running DSH has no session-creation API')
           if (canRetain && reference === null) {
             reference = ctx.sessions.retain(sessionId, { source: CLASSROOM_SOURCE, connection: true })
             await reference.ready
