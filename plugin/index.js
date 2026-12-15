@@ -2961,6 +2961,34 @@ async function handleRequest(request, response, ctx) {
     return
   }
 
+  // 0.3 dropped SessionStore.retain with its session.prompt; the session
+  // controller owns prompting now, so the browser half asks the Host instead.
+  if (route === '/prompt' && method === 'POST') {
+    const body = await readBody(request)
+    const sessionId = asText(body.sessionId).trim()
+    const text = asText(body.text)
+    if (sessionId === '' || text.trim() === '') {
+      throw new RequestError(400, '会话与内容不能为空')
+    }
+    const controller = sessionControllerOrThrow()
+    if (typeof controller.prompt !== 'function') {
+      throw new RequestError(501, '当前宿主不支持向会话发送消息')
+    }
+    const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(30000)
+      : undefined
+    const requestId = 'learning-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+    const receipt = await controller.prompt({
+      requestId,
+      sessionId,
+      mode: 'queue',
+      content: [{ type: 'text', text }],
+    }, signal)
+    const accepted = receipt === null || receipt === undefined ? true : receipt.accepted !== false
+    sendJson(response, 200, { ok: true, accepted })
+    return
+  }
+
   if (route === '/roster' && method === 'GET') {
     const read = await readRoster()
     sendJson(response, 200, { ok: true, roster: read.roster, rev: read.rev, repaired: read.repaired })

@@ -4103,8 +4103,21 @@ window.__ModuleLoader__.load({
       async function promptClassroom(text) {
         const runtime = classroomRuntime
         if (runtime === null) return false
-        const session = runtime.reference.binding.session
+        const session = runtime.reference.binding === undefined || runtime.reference.binding === null
+          ? null
+          : runtime.reference.binding.session
         try {
+          // 0.3: the Session no longer prompts; the Host's session controller does.
+          if (session === null || session === undefined || typeof session.prompt !== 'function') {
+            const sessionId = runtime.reference.sessionId
+            if (typeof sessionId !== 'string' || sessionId === '') return false
+            const result = await apiSend('POST', '/prompt', { sessionId, text })
+            if (result === null || result === undefined || result.accepted === false) {
+              report('noticeSendFailed', { message: '' })
+              return false
+            }
+            return true
+          }
           const result = await session.prompt([{ type: 'text', text }], 'queue')
           if (result !== undefined && result !== null && result.ok === false) {
             const failure = result.error
@@ -4335,11 +4348,22 @@ window.__ModuleLoader__.load({
             agentHandle = await ctx.agents.create({
               meta: { cwd: teacher.workspace, agentPreset: 'learning' },
             })
-            sessionId = agentHandle.agent.session.sessionId
+            // 0.3 Sessions expose `id`; the old store used `sessionId`.
+            const rawSession = agentHandle.agent.session
+            sessionId = typeof rawSession.id === 'string' && rawSession.id !== ''
+              ? rawSession.id
+              : rawSession.sessionId
             // Present the handle in the shape the rest of this function expects.
             reference = {
               sessionId,
-              binding: { session: agentHandle.agent.session },
+              binding: {
+                session: {
+                  id: sessionId,
+                  sessionId,
+                  projections: rawSession.projections,
+                  prompt: typeof rawSession.prompt === 'function' ? rawSession.prompt.bind(rawSession) : undefined,
+                },
+              },
               release: () => {
                 if (typeof agentHandle.dispose === 'function') void agentHandle.dispose()
               },
@@ -13768,11 +13792,20 @@ window.__ModuleLoader__.load({
 
         async function promptNativeSession(sessionId, text) {
           if (typeof sessionId !== 'string' || sessionId === '' || text === '') return
-          // 0.3 dropped SessionStore.retain; without it there is no plugin-side
-          // way to send into a session, so say so instead of failing silently.
+          // 0.3 dropped SessionStore.retain; the Host's session controller
+          // prompts instead (POST /prompt).
           if (ctx.sessions === undefined || ctx.sessions === null || typeof ctx.sessions.retain !== 'function') {
-            report('noticeSessionFailed', { message: '当前 DSH 版本不支持插件代发消息，请在输入框直接作答' })
-            return false
+            try {
+              const result = await apiSend('POST', '/prompt', { sessionId, text })
+              if (result === null || result === undefined || result.accepted === false) {
+                console.warn('learning: the session controller did not accept the prompt')
+                return false
+              }
+              return true
+            } catch (error) {
+              console.error('learning: prompt through the host failed', error)
+              return false
+            }
           }
           const reference = ctx.sessions.retain(sessionId, { source: 'learningNativeTools', connection: true })
           try {

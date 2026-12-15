@@ -1,5 +1,16 @@
 # 学习板块 1.2.0
 
+## 1.3.2
+
+- 修 0.3 下新建课堂的两处问题：
+  - `agents.create` 返回的 Session 暴露的是 `id` 而不是 `sessionId`，之前取到 `undefined`，
+    于是 `openSession(undefined)` 没导航，页面停在 DSH 的新会话首页（选着工作区与「学习模式」）；
+    现在两种字段都认，并把 Session 包成引用需要的形状（`id` / `sessionId` / `projections` / `prompt`）；
+  - 开场指令与交卷代发消息在 0.3 上原来走 `session.prompt`（已移除）。Host 新增 `POST /prompt`，
+    通过 `sessionController.prompt({ requestId, sessionId, mode: "queue", content })` 发送；
+    客户端在 `session.prompt` 不存在时改走这个路由，旧版本仍走原路径。
+- 版本 `1.3.2`。
+
 ## 1.3.1
 
 - 学习模式预设适配 DSH 0.3：`@deepseek-ai/dsh-tool-office` 已在 0.2.3-alpha.2 改名为 `@deepseek-ai/dsh-tool-document`
