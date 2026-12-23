@@ -1649,6 +1649,10 @@ function generationPrompt(kind, material, condensed, imageCount = 0) {
   if (kind === 'cards') {
     return common + '\n\n【任务】产出 20–40 张原子速刷卡。JSON 形状：'
       + '{"cards":[{"type":"basic|cloze|choice","front":"...","back":"...","cloze":"...","options":["..."],"answer":"...","pointTitle":"...","quote":"..."}]}。'
+      + '三种卡的写法：basic 问答卡：front 是问题（可含 ____），back 是答案与解析；'
+      + 'cloze 填空卡：cloze 必须是带 {{c1::答案}} 标记的完整句子，每个空一个标记，例如 "int i = p, j = {{c1::r + 1}};"，front 可留空，back 写解析；'
+      + '绝不要把答案本身（如 "r + 1"）单独写进 cloze 而没有 {{c1::…}} 标记，那样正反面都只会显示答案；想省事就改用 basic，把带 ____ 的题写进 front、答案写进 back。'
+      + 'choice 选择卡：options 为选项文字数组，answer 写正确项字母。'
       + '一卡一事实；填空只挖术语/数字/符号；对比用双面问答；不要推导或多步计算卡。没有把握的卡不要写。'
   }
   if (kind === 'quiz') {

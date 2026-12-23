@@ -2518,16 +2518,19 @@ window.__ModuleLoader__.load({
       lines.push('')
       if (mode === 'review') {
         lines.push((multipleUnits ? '这一小节' : '这一章') + '我已经学过，当前状态：' + STATUS_ZH[statusOf(unit.status)] + '。')
-        lines.push('要求：以抽查、补漏、变式题为主，不要从头重讲；先快速确认我卡在哪一步，再针对薄弱点出题。')
-        lines.push('若本课程处于备考期：按三步修复来——先给我 3 道题限时 15 分钟（不给讲解），批改只标断在第几步，只讲那一步，然后让我白纸重做这 3 题。')
+        lines.push('要求：以抽查、补漏、变式题为主，不要从头重讲；先接上次断点与薄弱点，按课程补充设定的节奏推进。')
       } else if (unit.breakpoint.trim() !== '') {
-        lines.push('请从上次断点接着教，不要从头重讲：先复述当前断点，再按教学流程继续。')
+        lines.push('请从上次断点接着教，不要从头重讲：先接上上次断点，再按教学流程继续。')
       } else {
-        lines.push('请从' + (multipleUnits ? '这一小节' : '本章') + '的开头开始，按教学流程推进；章内由你自行分成若干段讲，一次只讲一段，等我作答批改后再继续。')
-        lines.push('若本课程补充设定标注了「备考期」：按考点块分段（4–5 页/段），检查点里至少一题是变式且计算必须写中间量，每段末加一次白纸复现，章末做闭卷小测 8 题、≥ 6.5 分再进入下一章。')
+        lines.push('请从' + (multipleUnits ? '这一小节' : '本章') + '的开头开始，按教学流程推进。')
       }
+      lines.push('节奏、分段粒度、是否等作答、检查点题型与模式，一律以系统提示里的教学规范和本课程补充设定为准：')
+      lines.push('- 课程设定要求大块连续讲完时，就连续讲完整块，不要中途停下等作答；要求按段确认时，按课程节奏走。')
+      lines.push('- 检查点只用课程设定允许的明确题型；课程限制题型时（例如只考简答/大题、没有选择判断填空）严格按课程来。答完即过：差一点只补一句，不要求重答；我说「继续 / 下一段」就直接推进。')
+      lines.push('- 按课程补充设定已停用或改为可选的流程，不要默认执行。')
+      lines.push('- 有专属复习范围的单元（如期末复习 / 按考查点表 / 按期末范围）：按该范围的考点清单、题型与讲法走（如 讲清概念 → 可能考法 → 例题 → 检查点）；没有专属规定时才走通用教学流程。')
       lines.push('严格按系统提示中的教学规范、输出格式与 quiz / walkthrough 契约执行。')
-      lines.push('每段结束时按学习档案接口把成果直接落盘：updates JSON（薄弱点、掌握度、闪卡、断点）＋ 本章笔记逐节补写。不要在回复里输出交接卡或让我转贴，页面会自动同步。')
+      lines.push('每段结束时按学习档案接口与课程设定的记录口径落盘 updates JSON（薄弱点、掌握度、断点等，写哪些字段以课程设定为准；闪卡只有我明确说「出卡」时才写）；课程设定要求时再逐节补写本章笔记。不要在回复里输出交接卡或让我转贴，页面会自动同步。')
       return lines.join('\n')
     }
 
@@ -6899,7 +6902,13 @@ window.__ModuleLoader__.load({
       }, [done, total, tally, startedAt, activeChapterId, actions, teacher.id])
       const currentId = done || cursor >= total ? null : queue[cursor]
       const card = currentId === null || currentId === undefined ? null : (cardsById.get(currentId) || null)
-      const isCloze = card !== null && card.type === 'cloze' && asText(card.cloze).trim() !== ''
+      // A cloze card is only a fill-in-the-blank when its cloze text carries
+      // {{cN::answer}} markers. Some generated cards stored the bare answer in
+      // `cloze` and the real question in `front`; rendering those through the
+      // cloze path printed the answer on both faces. Such cards fall back to
+      // the normal two-sided view (front = question, back = answer).
+      const clozeRaw = card !== null && card.type === 'cloze' ? asText(card.cloze).trim() : ''
+      const isCloze = clozeRaw !== '' && /\{\{c\d+::[\s\S]*?\}\}/.test(clozeRaw)
       const isChoice = card !== null && card.type === 'choice' && asArray(card.options).length >= 2
       const clozeText = isCloze ? asText(card.cloze).trim() : ''
       const clozeParts = isCloze ? clozeSegments(clozeText) : []
@@ -8893,7 +8902,7 @@ window.__ModuleLoader__.load({
     const WALK_NOTE_KEY = 'dsh-learning-walk-note'
     const WALK_NOTE_MIN = 240
     const WALK_NOTE_MAX = 640
-    const WALK_NOTE_DEFAULT = 380
+    const WALK_NOTE_DEFAULT = 440
 
     function clampWalkNoteWidth(value) {
       const width = Number(value)
@@ -8933,6 +8942,7 @@ window.__ModuleLoader__.load({
       const { walk } = props
       const sectionRef = useRef(null)
       const dragRef = useRef(null)
+      const [activeLine, setActiveLine] = useState(0)
       // The width lives in a CSS variable rather than React state: dragging then
       // repaints without re-rendering (and re-tokenising) every code line.
       useEffect(() => {
@@ -9007,7 +9017,10 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dsh-cr-walk-grid' }, lines.map((line, index) => {
           const lineNumber = index + 1
           const texts = noteMap.get(lineNumber)
-          return h('div', { key: 'row' + index, className: 'dsh-cr-walk-row' },
+          return h('div', { key: 'row' + index,
+            className: 'dsh-cr-walk-row' + (texts === undefined ? '' : ' has-note') + (activeLine === lineNumber ? ' is-active' : ''),
+            onMouseEnter: texts === undefined ? undefined : () => setActiveLine(lineNumber),
+            onMouseLeave: texts === undefined ? undefined : () => setActiveLine(0) },
             h('span', { className: 'dsh-cr-walk-no' }, String(lineNumber)),
             h('span', { className: 'dsh-cr-walk-code', title: line }, line === ''
               ? '\u00a0'
@@ -13485,21 +13498,21 @@ window.__ModuleLoader__.load({
       '.dsh-cr-walk-wide{display:block;min-width:0;}',
       '.dsh-cr-walk-narrow{display:none;}',
       '.dsh-cr-walk-grid{display:flex;flex-direction:column;min-width:0;}',
-      '.dsh-cr-walk{--walk-note:380px;}',
+      '.dsh-cr-walk{--walk-note:440px;}',
       '.dsh-cr-walk-row{display:grid;grid-template-columns:38px minmax(0,1fr) 12px var(--walk-note);column-gap:0;align-items:stretch;padding:1px 6px;margin:0 -6px;border-radius:6px;}',
-      '.dsh-cr-walk-row:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);}',
-      '.dsh-cr-walk-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary);text-align:right;user-select:none;padding-right:12px;}',
-      '.dsh-cr-walk-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;color:var(--dsw-alias-label-primary);padding-right:10px;}',
+      '.dsh-cr-walk-row:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);}\n.dsh-cr-walk-row.has-note .dsh-cr-walk-no{color:var(--dsw-alias-brand-primary);}\n.dsh-cr-walk-row.has-note{background:color-mix(in srgb,var(--dsw-alias-label-primary) 2.5%,transparent);}\n.dsh-cr-walk-row.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 34%,transparent);}\n.dsh-cr-walk-row.is-active .dsh-cr-walk-no{color:var(--dsw-alias-brand-primary);font-weight:700;}\n.dsh-cr-walk-row.is-active .dsh-cr-walk-code{color:var(--dsw-alias-label-primary);}\n.dsh-cr-walk-row.is-active .dsh-cr-walk-note{color:var(--dsw-alias-label-primary);} ',
+      '.dsh-cr-walk-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.65;color:var(--dsw-alias-label-secondary);text-align:right;user-select:none;padding-right:10px;}',
+      '.dsh-cr-walk-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.65;white-space:pre;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;color:var(--dsw-alias-label-primary);padding-right:10px;}',
       '.dsh-cr-pseudo{margin:4px 0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);overflow:hidden;}',
       '.dsh-cr-pseudo-head{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);}',
       '.dsh-cr-pseudo-body{margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre;color:var(--dsw-alias-label-primary);}',
       '.dsh-cr-walk-code::-webkit-scrollbar{height:0;width:0;}',
-      '.dsh-cr-walk-note{font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);align-self:start;padding-left:24px;}',
+      '.dsh-cr-walk-note{font-size:13px;line-height:1.65;min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);align-self:start;padding-left:14px;}',
       '.dsh-cr-walk-grip{position:relative;width:12px;margin:0 7px;align-self:stretch;cursor:col-resize;touch-action:none;background:transparent;outline:none;}',
       '.dsh-cr-walk-grip::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--dsw-alias-border-l2);opacity:.75;transition:opacity .12s,background .12s;}',
       '.dsh-cr-walk-grip:hover::before,.dsh-cr-walk-grip:focus-visible::before{background:var(--dsw-alias-brand-primary);opacity:1;}',
       '.dsh-cr-walk-grip:focus-visible{box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary);border-radius:4px;}',
-      '.dsh-cr-walk-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);}',
+      '.dsh-cr-walk-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:0 4px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);}',
       '.dsh-cr-walk-note .katex{font-size:1em;}',
       '/* light syntax tint for the walkthrough column; slightly brighter in dark mode */ .dsh-cr-tok--kw{color:#7c3aed;} .dsh-cr-tok--fn{color:#0e7490;} .dsh-cr-tok--st{color:#047857;} .dsh-cr-tok--nm{color:#b45309;} .dsh-cr-tok--cm{color:#6b7280;font-style:italic;} .dsh-cr-tok--op{color:#4b5563;} body[data-ds-dark-theme] .dsh-cr-tok--kw{color:#c4b5fd;} body[data-ds-dark-theme] .dsh-cr-tok--fn{color:#67e8f9;} body[data-ds-dark-theme] .dsh-cr-tok--st{color:#86efac;} body[data-ds-dark-theme] .dsh-cr-tok--nm{color:#fcd34d;} body[data-ds-dark-theme] .dsh-cr-tok--cm{color:#8b919c;} body[data-ds-dark-theme] .dsh-cr-tok--op{color:#9aa0aa;}',
       '.dsh-cr-walk-narrow .dsh-cr-pre{margin:0;}',

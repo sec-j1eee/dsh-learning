@@ -145,7 +145,7 @@ test('walkthrough note column is resizable and the width is bounded', () => {
   assert.equal(plugin.__test.clampWalkNoteWidth(380), 380)
   assert.equal(plugin.__test.clampWalkNoteWidth(10), 240)
   assert.equal(plugin.__test.clampWalkNoteWidth(9999), 640)
-  assert.equal(plugin.__test.clampWalkNoteWidth('abc'), 380)
+  assert.equal(plugin.__test.clampWalkNoteWidth('abc'), 440)
   assert.equal(plugin.__test.clampWalkNoteWidth('512.4'), 512)
 
   const walk = plugin.__test.parseWalkthrough(JSON.stringify({
@@ -424,13 +424,14 @@ test('opening prompt asks for the archive, not a handoff card to paste back', ()
   assert.ok(prompt.includes('不要在回复里输出交接卡'))
   assert.ok(prompt.includes('updates JSON'))
   assert.ok(prompt.includes('笔记'))
-  assert.ok(prompt.includes('若本课程补充设定标注了「备考期」'), 'main opening must point at the exam protocol')
-  assert.ok(prompt.includes('白纸复现'))
-  assert.ok(prompt.includes('闭卷小测'))
+  assert.ok(prompt.includes('以系统提示里的教学规范和本课程补充设定为准'), 'opening must defer to course addendum')
+  assert.ok(prompt.includes('检查点只用课程设定允许的明确题型'))
+  assert.ok(!prompt.includes('一次只讲一段'), 'pacing must be controlled by course addendum')
+  assert.ok(!prompt.includes('白纸复现'), 'opening must not hardcode retired rules')
   const review = plugin.__test.buildPrompt(teacher, persona, archive, chapter, unit, 'review')
   assert.ok(!review.includes('贴回'))
-  assert.ok(review.includes('三步修复'), 'review opening must point at the three-step repair')
-  assert.ok(review.includes('限时 15 分钟'))
+  assert.ok(review.includes('按课程补充设定的节奏推进'), 'review opening defers to course pacing')
+  assert.ok(!review.includes('三步修复'), 'review opening must not hardcode retired repair flow')
   const resumed = plugin.__test.buildPrompt(
     teacher,
     persona,
